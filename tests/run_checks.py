@@ -2,7 +2,7 @@
 """Every check the cloud can run, mapped to the done-bar. Standard library only.
 
   python3 tests/run_checks.py          offline checks (what CI runs)
-  python3 tests/run_checks.py --live   also fetch one real public repo by commit
+  python3 tests/run_checks.py --live [GITHUB_URL]   also fetch one real repo by commit (default: a public repo)
 
 Exits 1 on any miss. Nothing here runs a fixture's code: fixtures are only read.
 """
@@ -304,7 +304,9 @@ def main():
 
     # ---- optional: one live fetch by commit
     if live:
-        code, so, se = run("fetch", "https://github.com/Israelmusondaayliffe/image-prep")
+        i = sys.argv.index("--live")
+        url = sys.argv[i + 1] if len(sys.argv) > i + 1 else "https://github.com/Israelmusondaayliffe/image-prep"
+        code, so, se = run("fetch", url)
         ok = code == 0
         if ok:
             r = json.loads(so)
@@ -313,7 +315,7 @@ def main():
                 c2, so2, _ = run("scan", r["work"])
                 ok = c2 == 0
                 run("clean", r["work"])
-        check("live", "live fetch of a public repo, pinned to a commit, then scan and clean", ok, so[:300] + se[:300])
+        check("live", "live fetch of %s, pinned to a commit, then scan and clean" % url, ok, so[:300] + se[:300])
 
     failed = [r for r in results if not r[2]]
     print("\n%d checks, %d failed" % (len(results), len(failed)))

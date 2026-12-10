@@ -558,7 +558,10 @@ def cmd_fetch(args):
         raise
     except Exception as e:
         shutil.rmtree(work, ignore_errors=True)
-        fail(2, "The download failed (%s). No verdict. Send me the repository link or folder, or try again later." % type(e).__name__,
+        why = type(e).__name__
+        if isinstance(e, urllib.error.HTTPError):
+            why = "HTTP %d%s" % (e.code, ": not found, or the repository is private" if e.code in (403, 404) else "")
+        fail(2, "The download failed (%s). No verdict. Send me the repository link or folder, or try again later." % why,
              stamp=stamp)
     with open(os.path.join(work, "stamp.json"), "w", encoding="utf-8") as f:
         json.dump(stamp, f, indent=2)
