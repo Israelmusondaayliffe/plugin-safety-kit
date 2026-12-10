@@ -1,0 +1,6 @@
+interface:
+  display_name: "Read Before You Install"
+  short_description: "Read a plugin or skill and give a plain verdict before you install it"
+  default_prompt: "Use $read-before-install to check this plugin before I install it."
+policy:
+  allow_implicit_invocation: true

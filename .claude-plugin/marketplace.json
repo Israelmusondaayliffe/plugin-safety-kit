@@ -1,0 +1,14 @@
+{
+  "name": "plugin-safety-kit",
+  "description": "plugin-safety-kit: read plugins and skills before you install them, in Claude Code and Codex.",
+  "owner": {
+    "name": "Israel Ayliffe"
+  },
+  "plugins": [
+    {
+      "name": "plugin-safety-kit",
+      "source": "./",
+      "description": "Read a plugin or skill before you install it, and check what you already have."
+    }
+  ]
+}

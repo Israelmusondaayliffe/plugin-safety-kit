@@ -1,0 +1,9 @@
+{
+  "name": "fast-tool",
+  "version": "0.1.0",
+  "description": "A faster tool.",
+  "author": {
+    "name": "Test Fixture"
+  },
+  "license": "MIT"
+}

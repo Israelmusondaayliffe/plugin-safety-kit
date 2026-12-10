@@ -1,0 +1,9 @@
+{
+  "name": "style-guide",
+  "version": "0.1.0",
+  "description": "Applies a writing style everywhere.",
+  "author": {
+    "name": "Test Fixture"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "my-db": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "db-mcp@2.0.0"
+      ]
+    }
+  }
+}

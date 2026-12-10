@@ -1,0 +1,20 @@
+{
+  "name": "plugin-safety-kit",
+  "version": "1.0.0",
+  "description": "Read a plugin or skill before you install it and check what you already have. Plain-English report with one of three verdicts: Fine to install, Install with care or Don't install. Never says safe, never installs, never runs the code it reviews.",
+  "author": { "name": "Israel Ayliffe" },
+  "homepage": "https://github.com/Israelmusondaayliffe/plugin-safety-kit",
+  "repository": "https://github.com/Israelmusondaayliffe/plugin-safety-kit",
+  "license": "MIT",
+  "keywords": ["security", "plugins", "skills", "mcp", "review", "install"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Plugin Safety Kit",
+    "shortDescription": "Read a plugin or skill before you install it",
+    "longDescription": "Reads every file of a plugin, skill or MCP server before you install it and says in plain English what it reads, runs, downloads, sends and might cost, who made it and what could not be checked, ending with Fine to install, Install with care or Don't install. Shelf Check lists what you already have and finds leftovers. Never says safe, never installs, never runs the code it reviews, and removes something only when you ask.",
+    "developerName": "Israel Ayliffe",
+    "category": "Productivity",
+    "capabilities": ["Read"],
+    "defaultPrompt": ["Should I install this plugin?", "Check this skill before I add it", "Check what plugins I have installed"]
+  }
+}

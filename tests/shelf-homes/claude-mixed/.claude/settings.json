@@ -1,0 +1,25 @@
+{
+  "enabledPlugins": {
+    "github@claude-plugins-official": true,
+    "note-helper@cool-tools": true,
+    "old-thing@gone-market": true,
+    "ghost@cool-tools": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(rm:*)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo done"
+          }
+        ]
+      }
+    ]
+  }
+}

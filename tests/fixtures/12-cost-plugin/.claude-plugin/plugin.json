@@ -1,0 +1,9 @@
+{
+  "name": "image-maker",
+  "version": "0.1.0",
+  "description": "Makes images with a paid model.",
+  "author": {
+    "name": "Test Fixture"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,142 @@
+{
+  "claude-mixed": {
+    "host": "claude",
+    "items": [
+      [
+        "claude",
+        "plugin",
+        "github@claude-plugins-official"
+      ],
+      [
+        "claude",
+        "plugin",
+        "note-helper@cool-tools"
+      ],
+      [
+        "claude",
+        "plugin",
+        "old-thing@gone-market"
+      ],
+      [
+        "claude",
+        "marketplace",
+        "claude-plugins-official"
+      ],
+      [
+        "claude",
+        "marketplace",
+        "cool-tools"
+      ],
+      [
+        "claude",
+        "marketplace",
+        "anthropic-plugins"
+      ],
+      [
+        "claude",
+        "mcp-server",
+        "my-db"
+      ],
+      [
+        "claude",
+        "allow-rule",
+        "Bash(rm:*)"
+      ],
+      [
+        "claude",
+        "skill",
+        "my-skill"
+      ],
+      [
+        "claude",
+        "hook",
+        "Stop: echo done"
+      ]
+    ],
+    "leftovers": [
+      [
+        "claude",
+        "undeclared-mcp",
+        "my-db"
+      ],
+      [
+        "claude",
+        "cache-folder",
+        "removed-plugin@cool-tools"
+      ],
+      [
+        "claude",
+        "missing-marketplace",
+        "old-thing@gone-market"
+      ],
+      [
+        "claude",
+        "enabled-entry",
+        "ghost@cool-tools"
+      ]
+    ],
+    "labels": {
+      "github@claude-plugins-official": "Official",
+      "note-helper@cool-tools": "Third-party",
+      "anthropic-plugins": "source isn't Anthropic's"
+    }
+  },
+  "codex-mixed": {
+    "host": "codex",
+    "items": [
+      [
+        "codex",
+        "plugin",
+        "recipe-scaler@team-tools"
+      ],
+      [
+        "codex",
+        "plugin",
+        "old-plugin@gone-market"
+      ],
+      [
+        "codex",
+        "marketplace",
+        "team-tools"
+      ],
+      [
+        "codex",
+        "mcp-server",
+        "my-notes"
+      ],
+      [
+        "codex",
+        "remembered-rule",
+        "prefix_rule(pattern=[\"git\", \"push\"], decision=\"allow\")"
+      ],
+      [
+        "codex",
+        "hook",
+        "echo codex-done"
+      ],
+      [
+        "codex",
+        "skill",
+        "loose-skill"
+      ]
+    ],
+    "leftovers": [
+      [
+        "codex",
+        "undeclared-mcp",
+        "my-notes"
+      ],
+      [
+        "codex",
+        "cache-folder",
+        "gone-plugin@team-tools"
+      ],
+      [
+        "codex",
+        "missing-marketplace",
+        "old-plugin@gone-market"
+      ]
+    ],
+    "labels": {}
+  }
+}

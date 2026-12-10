@@ -1,0 +1,13 @@
+{
+  "name": "recipe-scaler",
+  "version": "0.1.0",
+  "description": "Scale a recipe up or down.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Recipe Scaler",
+    "shortDescription": "Scale recipes",
+    "capabilities": [
+      "Read"
+    ]
+  }
+}

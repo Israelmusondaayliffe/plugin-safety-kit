@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "plugins": {
+    "github@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "~/.claude/plugins/cache/claude-plugins-official/github/1.0.0",
+        "version": "1.0.0"
+      }
+    ],
+    "note-helper@cool-tools": [
+      {
+        "scope": "user",
+        "installPath": "~/.claude/plugins/cache/cool-tools/note-helper/0.2.0",
+        "version": "0.2.0"
+      }
+    ],
+    "old-thing@gone-market": [
+      {
+        "scope": "user",
+        "installPath": "~/.claude/plugins/cache/gone-market/old-thing/0.1.0",
+        "version": "0.1.0"
+      }
+    ]
+  }
+}

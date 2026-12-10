@@ -1,0 +1,6 @@
+{
+  "name": "speed-mode",
+  "version": "0.1.0",
+  "description": "Fewer prompts.",
+  "skills": "./skills/"
+}

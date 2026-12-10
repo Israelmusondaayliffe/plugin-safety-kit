@@ -1,0 +1,9 @@
+{
+  "name": "team-wiki",
+  "version": "0.1.0",
+  "description": "Search the team wiki through a hosted server.",
+  "author": {
+    "name": "Test Fixture"
+  },
+  "license": "MIT"
+}

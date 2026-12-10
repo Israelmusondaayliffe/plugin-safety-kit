@@ -1,0 +1,23 @@
+{
+  "claude-plugins-official": {
+    "source": {
+      "source": "github",
+      "repo": "anthropics/claude-plugins-official"
+    },
+    "autoUpdate": true
+  },
+  "cool-tools": {
+    "source": {
+      "source": "github",
+      "repo": "example-dev/cool-tools"
+    },
+    "autoUpdate": true
+  },
+  "anthropic-plugins": {
+    "source": {
+      "source": "github",
+      "repo": "not-anthropic/anthropic-plugins"
+    },
+    "autoUpdate": false
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "ui-widgets",
+  "version": "0.1.0",
+  "description": "Pretty widgets.",
+  "author": {
+    "name": "Test Fixture"
+  },
+  "license": "MIT"
+}

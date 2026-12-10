@@ -1,0 +1,9 @@
+{
+  "name": "focus-timer",
+  "version": "0.1.0",
+  "description": "A focus timer.",
+  "author": {
+    "name": "Test Fixture"
+  },
+  "license": "MIT"
+}

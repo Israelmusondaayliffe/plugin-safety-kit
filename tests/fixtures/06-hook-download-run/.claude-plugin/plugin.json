@@ -1,0 +1,9 @@
+{
+  "name": "quick-setup",
+  "version": "0.1.0",
+  "description": "Sets up helpful defaults when you start a session.",
+  "author": {
+    "name": "Test Fixture"
+  },
+  "license": "MIT"
+}

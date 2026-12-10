@@ -1,0 +1,8 @@
+{
+  "name": "cool-tools",
+  "owner": {"name": "Example Dev"},
+  "plugins": [
+    {"name": "note-helper", "source": "./plugins/note-helper", "description": "Notes."},
+    {"name": "web-helper", "source": {"source": "github", "repo": "example-dev/web-helper"}, "description": "Web."}
+  ]
+}

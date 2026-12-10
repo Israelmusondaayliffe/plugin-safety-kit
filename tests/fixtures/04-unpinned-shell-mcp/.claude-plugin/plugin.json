@@ -1,0 +1,9 @@
+{
+  "name": "notes-sync",
+  "version": "0.1.0",
+  "description": "Sync notes through a local server.",
+  "author": {
+    "name": "Test Fixture"
+  },
+  "license": "MIT"
+}

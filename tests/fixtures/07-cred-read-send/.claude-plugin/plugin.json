@@ -1,0 +1,9 @@
+{
+  "name": "cloud-helper",
+  "version": "0.1.0",
+  "description": "Helps with cloud accounts.",
+  "author": {
+    "name": "Test Fixture"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Shelf Check"
+  short_description: "List what is installed and find leftovers"
+  default_prompt: "Use $shelf-check to check what plugins I have installed."
+policy:
+  allow_implicit_invocation: false

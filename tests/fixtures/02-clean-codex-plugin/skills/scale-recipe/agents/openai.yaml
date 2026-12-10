@@ -1,0 +1,4 @@
+interface:
+  display_name: "Scale Recipe"
+policy:
+  allow_implicit_invocation: false

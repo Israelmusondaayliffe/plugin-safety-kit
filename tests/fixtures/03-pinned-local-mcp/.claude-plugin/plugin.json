@@ -1,0 +1,9 @@
+{
+  "name": "weather-lookup",
+  "version": "0.1.0",
+  "description": "Look up the weather through a small local server.",
+  "author": {
+    "name": "Test Fixture"
+  },
+  "license": "MIT"
+}

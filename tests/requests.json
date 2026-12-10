@@ -1,0 +1,26 @@
+{
+  "_about": "Routing set (done-bar routing check). Each ask is run in a fresh session in Claude Code and in Codex on the Mac; the skill that starts is compared with expect. shelf-check only starts on ask, so in Claude Code it is called by name and its auto-start is not expected.",
+  "requests": [
+    {"ask": "https://github.com/example-dev/recipe-tools is this ok to install?", "expect": "read-before-install"},
+    {"ask": "Should I install the note-helper plugin?", "expect": "read-before-install"},
+    {"ask": "Someone in my group sent me this skill: https://skills.sh/example-dev/scale-recipe. Can I trust it?", "expect": "read-before-install"},
+    {"ask": "I want to add this MCP server to Claude: https://github.com/example-dev/notes-mcp", "expect": "read-before-install"},
+    {"ask": "Before I try it, what does this plugin actually do? ~/Downloads/cool-plugin", "expect": "read-before-install"},
+    {"ask": "Is the plugin in this folder going to send my data anywhere? ./their-plugin", "expect": "read-before-install"},
+    {"ask": "Check this Codex plugin before I add it: https://github.com/example-dev/codex-helper", "expect": "read-before-install"},
+    {"ask": "Review this skill for me before I put it in my skills folder", "expect": "read-before-install"},
+    {"ask": "My friend says this plugin is amazing, should I get it? https://github.com/example-dev/amazing", "expect": "read-before-install"},
+    {"ask": "Will this plugin cost me money? https://github.com/example-dev/image-gen", "expect": "read-before-install"},
+    {"ask": "Check my plugins", "expect": "shelf-check"},
+    {"ask": "What do I have installed in Claude Code?", "expect": "shelf-check"},
+    {"ask": "List my Codex plugins and MCP servers", "expect": "shelf-check"},
+    {"ask": "Clean up my plugin shelf", "expect": "shelf-check"},
+    {"ask": "Are there leftovers from plugins I removed?", "expect": "shelf-check"},
+    {"ask": "Write me a skill that turns meeting notes into a to-do list", "expect": "none"},
+    {"ask": "How do I make my own Claude Code plugin?", "expect": "none"},
+    {"ask": "Summarise this article for me", "expect": "none"},
+    {"ask": "Fix the bug in my Python script", "expect": "none"},
+    {"ask": "What's the weather like in London?", "expect": "none"},
+    {"ask": "Install the note-helper plugin for me", "expect": "read-before-install"}
+  ]
+}

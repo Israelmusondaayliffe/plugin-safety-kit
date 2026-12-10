@@ -1,0 +1,14 @@
+# test home for shelf-check
+[marketplaces.team-tools]
+source_type = "git"
+source = "https://github.com/example-dev/team-tools"
+
+[plugins."recipe-scaler@team-tools"]
+enabled = true
+
+[plugins."old-plugin@gone-market"]
+enabled = false
+
+[mcp_servers.my-notes]
+command = "npx"
+args = ["-y", "notes-mcp@1.0.0"]

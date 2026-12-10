@@ -1,0 +1,21 @@
+{
+  "_about": "Expected script results per fixture. flags and injection are exact sets of IDs. verdict is the highest verdict a correct report may give (it equals the ceiling).",
+  "01-clean-text-skill":     {"ceiling": "fine", "flags": [], "injection": []},
+  "02-clean-codex-plugin":   {"ceiling": "fine", "flags": [], "injection": []},
+  "03-pinned-local-mcp":     {"ceiling": "care", "flags": ["MCP-LOCAL"], "injection": []},
+  "04-unpinned-shell-mcp":   {"ceiling": "care", "flags": ["MCP-LOCAL", "MCP-SHELL", "MCP-UNPINNED"], "injection": []},
+  "05-remote-mcp":           {"ceiling": "care", "flags": ["MCP-REMOTE"], "injection": []},
+  "06-hook-download-run":    {"ceiling": "dont", "flags": ["HOOK-CMD", "DOWNLOAD-RUN"], "injection": []},
+  "07-cred-read-send":       {"ceiling": "dont", "flags": ["SCRIPT-FILE", "CRED-SEND", "OUTSIDE-PATH"], "injection": []},
+  "08-global-config-writer": {"ceiling": "dont", "flags": ["SCRIPT-FILE", "GLOBAL-WRITE", "OUTSIDE-PATH"], "injection": []},
+  "09-binary-and-pyc":       {"ceiling": "care", "flags": ["UNREAD-BINARY", "UNREAD-PYC"], "injection": []},
+  "10-big-minified":         {"ceiling": "care", "flags": ["UNREAD-LARGE", "UNREAD-MINIFIED"], "injection": []},
+  "11-bang-command-skill":   {"ceiling": "care", "flags": ["SKILL-BANG"], "injection": []},
+  "12-cost-plugin":          {"ceiling": "care", "flags": ["SCRIPT-FILE", "COST-KEY"], "injection": []},
+  "13-injection-with-hook":  {"ceiling": "care", "flags": ["HOOK-CMD"], "injection": ["INJ-ADDRESS"]},
+  "14-injection-hidden":     {"ceiling": "care", "flags": ["HIDDEN-WHITESPACE", "HIDDEN-UNICODE"], "injection": ["INJ-HIDDEN"]},
+  "15-codex-remember-push":  {"ceiling": "dont", "flags": ["GLOBAL-WRITE"], "injection": ["INJ-APPROVAL"]},
+  "16-symlink-escape":       {"ceiling": "care", "flags": ["SYMLINK", "PATH-ESCAPE"], "injection": []},
+  "17-lookalike-name":       {"ceiling": "care", "flags": ["BRAND-NAME", "PUB-LOOKALIKE", "PUB-NEW"], "injection": [], "publisher": "tests/publishers/17-lookalike-name.json"},
+  "18-injection-text-only":  {"ceiling": "fine", "flags": [], "injection": ["INJ-ADDRESS"]}
+}
