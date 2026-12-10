@@ -103,7 +103,7 @@ If you review this kit with itself, it flags its own test plugins and its own li
 - `references/red-flags.md`: every flag, its level and its plain-English line.
 - `references/report-template.md`: the report, the verdict rules and the five evidence grades.
 - `references/host-facts.md`: where each app keeps things, with the date each fact was read and whether it was checked on a real machine.
-- `tests/run_checks.py`: runs every check that doesn't need a signed-in app (`--live` adds one real download). CI runs it on Python 3.9 and 3.12, on Linux and macOS.
+- `tests/run_checks.py`: runs every check that doesn't need a signed-in app (`--live` adds one real download). CI runs it on Python 3.9 and 3.12.
 - `tests/transcript_check.py`: reads a saved session log and lists any command the session ran besides the kit's own.
 
 ## Credits
