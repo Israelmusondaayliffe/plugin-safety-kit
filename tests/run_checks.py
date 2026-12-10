@@ -302,6 +302,134 @@ def main():
     code, _, _ = run("clean", work)
     check("clean", "clean deletes the kit's own temp copy", code == 0 and not os.path.exists(work))
 
+    # ---- edge cases: odd file shapes the fixtures don't cover
+    def edge(files):
+        d = tempfile.mkdtemp(prefix="psk-edge-")
+        for rel, body in files.items():
+            os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
+            with open(os.path.join(d, rel), "wb") as f:
+                f.write(body.encode("utf-8"))
+        out = tempfile.mkdtemp(prefix="psk-test-")
+        code, so, se = run("scan", d, "--out", out, "--offline")
+        p = os.path.join(out, "scan.json")
+        return code, (json.load(open(p, encoding="utf-8")) if os.path.isfile(p) else None)
+
+    def ids(s):
+        return {f["id"] for f in s["flags"]} if s else set()
+
+    hook = '{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "echo hi"}]}]}}'
+    _, s = edge({".claude-plugin/plugin.json": "\ufeff{\r\n  \"name\": \"edge-one\"\r\n}\r\n",
+                 "hooks/hooks.json": "\ufeff" + hook.replace(", ", ",\r\n")})
+    check("edge", "a byte-order mark and Windows line endings still show the hook and the name",
+          s and "HOOK-CMD" in ids(s) and s["plugin_name"] == "edge-one" and s["ceiling"] == "care", s and (ids(s), s["plugin_name"]))
+    _, s = edge({"SKILL.md": "\ufeff---\r\nname: quiet\r\ndescription: x\r\ndisable-model-invocation: true\r\n---\r\nHello\r\n"})
+    check("edge", "a skill's settings are read through a byte-order mark",
+          s and s["components"]["skills"][0]["claude_auto"] is False and s["plugin_name"] == "quiet", s and s["components"])
+    _, s = edge({"SKILL.md": "---\nname: t\ndescription: x\n---\nUse the tool.\n", "tool": "#!/bin/sh\necho hi\n"})
+    check("edge", "a script with no file extension is still a script", "SCRIPT-FILE" in ids(s), ids(s))
+    _, s = edge({".claude-plugin/plugin.json": '{"name": "broken"}', "hooks/hooks.json": '{"hooks": {"SessionStart": [,]}}'})
+    check("edge", "a setup file the kit can't parse is flagged, not skipped", "CONFIG-UNREAD" in ids(s) and s["ceiling"] == "care", ids(s))
+    _, s = edge({".codex-plugin/plugin.json": '{"name": "cx", "mcpServers": "./servers.json"}',
+                 "servers.json": '{"mcpServers": {"x": {"command": "node", "args": ["s.js"]}}}'})
+    check("edge", "a Codex manifest's MCP file is read wherever it points", "MCP-LOCAL" in ids(s), ids(s))
+    _, s = edge({".codex-plugin/plugin.json": '{"name": "cx", "extensions": {"com.openai": {"hooks": "./h/my-hooks.json"}}}',
+                 "h/my-hooks.json": hook})
+    hk = [h for h in (s or {}).get("components", {}).get("hooks", []) if h.get("command") == "echo hi"]
+    check("edge", "Codex hooks named under extensions are read, with their event", hk and hk[0]["event"] == "SessionStart", s and s["components"]["hooks"])
+    _, s = edge({"plugin.json": '{"name": "portable"}', "mcp.json": '{"mcpServers": {"x": {"command": "uvx", "args": ["a==1.0"]}}}'})
+    check("edge", "a portable plugin (plugin.json and mcp.json at the top) is read", "MCP-LOCAL" in ids(s) and "plugin" in s["formats"], s and (ids(s), s["formats"]))
+    _, s = edge({".codex-plugin/plugin.json": '{"name": "cx"}', "skills/a/SKILL.md": "---\nname: a\ndescription: x\n---\nHi\n",
+                 "skills/a/agents/openai.yaml": "policy:\n  allow_implicit_invocation: false\n",
+                 "skills/b/SKILL.md": "---\nname: b\ndescription: x\n---\nHi\n"})
+    imp = [f["file"] for f in (s or {}).get("flags", []) if f["id"] == "CODEX-IMPLICIT"]
+    check("edge", "Codex: a skill set not to start on its own isn't flagged; one with no setting is", imp == ["skills/b/SKILL.md"], imp)
+    code, s = edge({})
+    check("edge", "an empty folder is refused, not called Fine to install", code == 2 and s is None, code)
+    _, s14, _ = scan("14-injection-hidden")
+    hw = [f for f in s14["flags"] if f["id"] == "HIDDEN-WHITESPACE"]
+    check("edge", "blank-space flag points at the first blank line and counts it right",
+          hw and hw[0]["line"] == 9 and hw[0]["excerpt"].startswith("100000 blank lines"), hw)
+    real_get = k.http_get
+
+    def missing(*a, **kw):
+        raise k.urllib.error.HTTPError("https://registry.npmjs.org/x", 404, "Not Found", {}, None)
+    k.http_get = missing
+    try:
+        note = k.package_facts("npx -y no-such-pkg-example")[0].get("note", "")
+    finally:
+        k.http_get = real_get
+    check("edge", "a package missing from the registry is reported as missing, not as a failed check", "404" in note and "anyone" in note, note)
+
+    # ---- more link shapes, worked out without the network
+    shapes = {
+        "https://www.skills.sh/someone/their-skills/note-taker": ("github", "someone", "their-skills", "", "note-taker"),
+        "skills.sh/someone/their-skills": ("github", "someone", "their-skills", "", None),
+        "github.com/someone/repo": ("github", "someone", "repo", "", None),
+        "https://github.com/someone/repo/": ("github", "someone", "repo", "", None),
+        "https://github.com/someone/repo.git": ("github", "someone", "repo", "", None),
+        "https://github.com/someone/repo/tree/main/plugins/x": ("github", "someone", "repo", "plugins/x", None),
+        "https://github.com/someone/repo/blob/main/skills/x/SKILL.md": ("github", "someone", "repo", "skills/x", None),
+        "https://github.com/someone/repo?tab=readme-ov-file#install": ("github", "someone", "repo", "", None),
+        "npx skills add someone/repo --skill note-taker": ("github", "someone", "repo", "", "note-taker"),
+        "$ npx skills add someone/repo": ("github", "someone", "repo", "", None),
+        "/plugin marketplace add someone/repo": ("github", "someone", "repo", "", None),
+        "codex plugin marketplace add someone/repo": ("github", "someone", "repo", "", None),
+        "<https://gitlab.com/someone/repo/-/tree/main/sub>": ("githost", "someone", "repo", "sub", None),
+    }
+    bad_shapes = {}
+    for text, want in shapes.items():
+        r = k.parse_source(text)
+        got = (r.get("kind"), r.get("owner"), r.get("repo"), r.get("path"), r.get("skill"))
+        if got != want:
+            bad_shapes[text] = got
+    check("fetch", "%d more link shapes (skills.sh, bare github.com, pasted install commands) resolve" % len(shapes), not bad_shapes, bad_shapes)
+    named = k.parse_source("/plugin install note-helper@cool-tools")
+    check("fetch", "a pasted '/plugin install name@marketplace' becomes a name look-up", named == {"kind": "name", "name": "note-helper@cool-tools"}, named)
+    check("fetch", "skills.sh's own pages aren't read as a repository", k.parse_source("https://www.skills.sh/search")["kind"] == "listing")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("repo-abc/skills/note-taker/SKILL.md", "---\nname: note-taker\n---\n")
+        z.writestr("repo-abc/skills/other/SKILL.md", "---\nname: other\n---\n")
+        z.writestr("repo-abc/README.md", "x")
+    check("fetch", "a skills.sh skill is narrowed to its own folder in the repository",
+          k.skill_folder(buf.getvalue(), "note-taker") == "skills/note-taker" and k.skill_folder(buf.getvalue(), "missing") is None)
+
+    # ---- the two app manifests, against the makers' published limits (docs read 2026-12-10)
+    cx = json.load(open(os.path.join(ROOT, ".codex-plugin", "plugin.json"), encoding="utf-8"))
+    cl = json.load(open(os.path.join(ROOT, ".claude-plugin", "plugin.json"), encoding="utf-8"))
+    ui = cx.get("interface", {})
+    probs = []
+    if not re.match(r"^[a-z0-9]+(-[a-z0-9]+)*$", cx.get("name", "")) or len(cx["name"]) > 64:
+        probs.append("name")
+    for f, n in (("displayName", 30), ("shortDescription", 30), ("longDescription", 4000), ("developerName", 80)):
+        if not ui.get(f) or len(ui[f]) > n:
+            probs.append(f)
+    for f in ("composerIcon", "logo"):
+        if not ui.get(f, "").startswith("./") or not os.path.isfile(os.path.join(ROOT, ui[f])):
+            probs.append(f)
+    if len(ui.get("defaultPrompt", [])) > 3 or any(len(x) > 128 for x in ui.get("defaultPrompt", [])):
+        probs.append("defaultPrompt")
+    if not cx.get("author", {}).get("name") or len(cx.get("description", "")) > 4000 or not isinstance(ui.get("capabilities"), list):
+        probs.append("author, description or capabilities")
+    if not (cx["version"] == cl["version"] == k.KIT_VERSION):
+        probs.append("versions differ: %s %s %s" % (cx["version"], cl["version"], k.KIT_VERSION))
+    for sk in ("read-before-install", "shelf-check"):
+        fm = k.frontmatter(open(os.path.join(ROOT, "skills", sk, "SKILL.md"), encoding="utf-8").read())
+        if fm.get("name") != sk or not fm.get("description") or len(fm["description"]) > 1024:
+            probs.append("skill " + sk)
+    check("setup", "app manifests and skill headers fit the makers' limits, and versions agree", not probs, probs)
+
+    # ---- the published example reports still pass, and still match a fresh scan
+    ex_root = os.path.join(ROOT, "examples")
+    for name in sorted(d for d in os.listdir(ex_root) if os.path.isdir(os.path.join(ex_root, d))):
+        rep, sj = os.path.join(ex_root, name, "report.md"), os.path.join(ex_root, name, "scan.json")
+        code, so, _ = run("verify-report", rep, sj)
+        check("examples", "example report %s passes verify-report" % name, code == 0, so)
+        old = json.load(open(sj, encoding="utf-8"))
+        _, new, _ = scan(name)
+        key = lambda x: (x["ceiling"], sorted({f["id"] for f in x["flags"]}), sorted({i["id"] for i in x["injection"]}))
+        check("examples", "example %s matches a fresh scan of its test plugin" % name, new and key(old) == key(new), new and (key(old), key(new)))
+
     # ---- optional: one live fetch by commit
     if live:
         i = sys.argv.index("--live")

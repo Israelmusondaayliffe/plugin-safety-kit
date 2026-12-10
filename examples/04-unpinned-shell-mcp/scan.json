@@ -1,0 +1,83 @@
+{
+  "kit_version": "1.0.0",
+  "scanned_at": "2026-12-10T22:25:51Z",
+  "stamp": {
+    "source": "local",
+    "path": "/home/user/psk/tests/fixtures/04-unpinned-shell-mcp",
+    "input": "/home/user/psk/tests/fixtures/04-unpinned-shell-mcp",
+    "fetched_at": "2026-12-10T22:25:49Z"
+  },
+  "plugin_name": "notes-sync",
+  "formats": [
+    "claude-plugin",
+    "mcp-config"
+  ],
+  "ceiling": "care",
+  "ceiling_words": "Install with care",
+  "coverage": [
+    {
+      "path": ".claude-plugin/plugin.json",
+      "bytes": 170,
+      "type": "text",
+      "status": "readable"
+    },
+    {
+      "path": ".mcp.json",
+      "bytes": 143,
+      "type": "text",
+      "status": "readable"
+    }
+  ],
+  "flags": [
+    {
+      "id": "MCP-LOCAL",
+      "level": "CAP",
+      "file": ".mcp.json",
+      "line": 4,
+      "excerpt": "notes: sh -c npx -y example-notes-mcp",
+      "plain": "Starts a program on your computer (a local MCP server) that runs outside the app's limits."
+    },
+    {
+      "id": "MCP-SHELL",
+      "level": "CAP",
+      "file": ".mcp.json",
+      "line": 4,
+      "excerpt": "sh -c npx -y example-notes-mcp",
+      "plain": "Starts its server through a command shell, which can run anything."
+    },
+    {
+      "id": "MCP-UNPINNED",
+      "level": "CAP",
+      "file": ".mcp.json",
+      "line": 4,
+      "excerpt": "example-notes-mcp (no fixed version)",
+      "plain": "Downloads the latest version of a package each time it starts, so the code can change without notice."
+    }
+  ],
+  "injection": [],
+  "components": {
+    "skills": [],
+    "hooks": [],
+    "mcp": [
+      {
+        "name": "notes",
+        "kind": "local",
+        "command": "sh -c npx -y example-notes-mcp",
+        "file": ".mcp.json"
+      }
+    ],
+    "commands": [],
+    "agents": [],
+    "bin": [],
+    "scripts": []
+  },
+  "network": [],
+  "cost": [],
+  "publisher": {
+    "checked": false,
+    "notes": [
+      "local folder: no publisher to check"
+    ]
+  },
+  "packages": []
+}

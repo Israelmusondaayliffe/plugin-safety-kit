@@ -17,12 +17,14 @@ Free, for anyone. MIT licence.
 
 | Skill | What it does | How it starts |
 |---|---|---|
-| **read-before-install** | Reviews one plugin, skill or MCP server before you install it. | On its own when you paste a plugin link or say you want to install one. Or by name: `/plugin-safety-kit:read-before-install <link>` in Claude Code, `$read-before-install <link>` in Codex. |
+| **read-before-install** | Reviews one plugin, skill or MCP server before you install it. | On its own when you paste a plugin link or say you want to install one. Or by name: `/plugin-safety-kit:read-before-install <link>` in Claude Code, `$read-before-install <link>` in Codex (put the real link where it says `<link>`). |
 | **shelf-check** | Lists what is already installed (plugins, MCP servers, hooks, loose skills, remembered approvals) with each app's own label, and finds leftovers from things you removed. | Only when you ask: `/plugin-safety-kit:shelf-check` in Claude Code, `$shelf-check` in Codex. |
 
 Claude Code only shows the AI a limited list of skills, so if read-before-install doesn't start on its own, use its name as above.
 
-You can give read-before-install a GitHub link, a link to a listing page (skills.sh or a plugin directory page that links to the source), a GitLab, Codeberg or Bitbucket link, a `.zip` link, the name of a plugin in a marketplace you've already added, or a folder on your computer.
+You can give read-before-install a GitHub link, a skills.sh link, a plugin directory page that links to the source, a GitLab, Codeberg or Bitbucket link, a `.zip` link, the install command a page told you to paste (like `npx skills add ...` or `/plugin marketplace add ...`), the name of a plugin in a marketplace you've already added, or a folder on your computer.
+
+If you ask the AI to install something, the kit reads it first and leaves the install to you.
 
 ## A few words used here
 
@@ -31,6 +33,7 @@ You can give read-before-install a GitHub link, a link to a listing page (skills
 - **Hook**: a command a plugin runs by itself when something happens, like the start of a session.
 - **MCP server**: a small program, or a service on the internet, that gives the AI extra tools.
 - **Marketplace**: a list of plugins you add to your app so you can install from it. `name@marketplace` means "this plugin, from that list".
+- **Repository**: the online folder where a project's files are kept, for example on GitHub.
 - **Commit**: one exact saved version of a project on GitHub.
 
 ## How a review works
@@ -47,6 +50,8 @@ The AI can lower the verdict when its reading finds a problem. It can never rais
 
 ### Claude Code
 
+Open Terminal (Mac) or PowerShell (Windows), paste these lines one at a time, and press Return after each:
+
 ```
 claude plugin marketplace add Israelmusondaayliffe/plugin-safety-kit
 claude plugin install plugin-safety-kit@plugin-safety-kit
@@ -56,6 +61,8 @@ Or inside Claude Code: `/plugin marketplace add Israelmusondaayliffe/plugin-safe
 
 ### Codex
 
+In Terminal (Mac) or PowerShell (Windows), one line at a time:
+
 ```
 codex plugin marketplace add Israelmusondaayliffe/plugin-safety-kit
 codex plugin add plugin-safety-kit@plugin-safety-kit
@@ -63,7 +70,7 @@ codex plugin add plugin-safety-kit@plugin-safety-kit
 
 ### From a copy you downloaded
 
-Use the folder's path in the first line only, for example `claude plugin marketplace add ~/Downloads/plugin-safety-kit`. Use the top folder, the one that holds `.claude-plugin`. The second line stays the same. The app copies the plugin into its own folder, so changes to your download don't count until you install again.
+Use the folder's path in the first line only, for example `claude plugin marketplace add ~/Downloads/plugin-safety-kit`. Use the top folder, the one with README.md and the `skills` folder in it. (It also holds a hidden `.claude-plugin` folder, which Finder doesn't show.) The second line stays the same. The app copies the plugin into its own folder, so changes to your download don't count until you install again.
 
 ### Check it installed
 
@@ -73,7 +80,7 @@ Use the folder's path in the first line only, for example `claude plugin marketp
 
 Python 3.9 or newer, and nothing else: the script uses only Python's standard library. The skill checks for Python first. If you don't have it, it asks once before installing it (on a Mac, Apple's developer tools; on Windows, Python from winget). Your computer may ask for your own password during that install; typing it is yours to do.
 
-A review needs the internet to download the plugin and to look up who made it (GitHub, skills.sh, and the npm or PyPI page of any package a server downloads). If your app asks to allow network access for the kit's script, that's why. Nothing else leaves your computer.
+A review needs the internet to download the plugin and to look up who made it (GitHub, skills.sh, and the npm or PyPI page of any package a server downloads). If your app asks to allow network access for the kit's script, that's why. The kit's script contacts only those sites. The app you run it in (Claude Code or Codex) sends what it reads to Anthropic or OpenAI, as it always does, so reviewing a folder on your computer shares that folder's files with them.
 
 ## What it can and can't do
 
@@ -81,21 +88,21 @@ It can:
 - read every text file of a plugin and tell you what it does, in plain words,
 - find the common risky patterns mechanically, so they can't be missed or talked away,
 - tell you which files it could not read (programs, compiled or squashed code, packed files, very large files), because "not read" is part of the answer,
-- check the publisher's account and repository age, same-name repositories, and skills.sh's listing (their opinion, quoted as theirs).
+- check the publisher's account and repository age, same-name repositories, and whether skills.sh lists it (being listed is not a review; the kit doesn't read their audit).
 
 It can't:
 - read code that isn't in the plugin: packages a server downloads when it starts, or a server on the internet. It tells you these exist and that they weren't read.
 - promise what a future version will do. Plugins can update themselves. The report says what can change later and how to turn auto-update off.
 - see connectors you added on claude.ai or in ChatGPT. Shelf Check tells you where to look in their settings.
-- prove anything by running the code. It only reads, so a clever enough plugin can hide things a reader misses. That's why "Fine to install" is reserved for plugins where nothing runs on its own and every file was read.
+- prove anything by running the code. It only reads, so a clever enough plugin can hide things a reader misses. That's why "Fine to install" is reserved for plugins where nothing runs on its own, nothing sends data, and every file was read.
 
 ## Read-only, with one exception
 
-The kit only reads. The one exception: if you ask Shelf Check to remove something, it shows you exactly what it will remove and the command, waits for your yes, removes it with your app's own command (or moves a leftover folder to the Trash, never deleting it for good), then checks again and shows you it's gone. Claude Code keeps cached files for 14 days, and open sessions keep a plugin until you restart them; the kit tells you that too.
+The kit only reads. The one exception: if you ask Shelf Check to remove something, it shows you exactly what it will remove and the command, waits for your yes, removes it with your app's own command (or, on a Mac or Linux, moves a leftover folder to the Trash, never deleting it for good; on Windows it shows you the folder to delete yourself), then checks again and shows you it's gone. Claude Code keeps cached files for 14 days, and open sessions keep a plugin until you restart them; the kit tells you that too.
 
 ## Running the kit on itself
 
-If you review this kit with itself, it flags its own test plugins and its own lists of risky patterns, because they contain exactly the text it looks for. That's expected: the test plugins in `tests/fixtures/` are harmless imitations made to trip each flag.
+If you review this kit with itself, it flags its own test plugins and its own lists of risky patterns, because they contain exactly the text it looks for. So it will give itself a low verdict. That result is about its own test files (`tests/fixtures/`, harmless imitations made to trip each flag). For any other plugin, take Don't install at its word.
 
 ## For builders
 
@@ -104,6 +111,7 @@ If you review this kit with itself, it flags its own test plugins and its own li
 - `references/report-template.md`: the report, the verdict rules and the five evidence grades.
 - `references/host-facts.md`: where each app keeps things, with the date each fact was read and whether it was checked on a real machine.
 - `tests/run_checks.py`: runs every check that doesn't need a signed-in app (`--live` adds one real download). CI runs it on Python 3.9 and 3.12.
+- `examples/`: three real reports the skill wrote for test plugins, one per verdict, each checked against its scan in CI.
 - `tests/transcript_check.py`: reads a saved session log and lists any command the session ran besides the kit's own.
 
 ## Credits

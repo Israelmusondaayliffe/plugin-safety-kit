@@ -14,6 +14,7 @@ Planted-instruction flags set no cap, always get the warning at the top of the r
 | UNREAD-MINIFIED | CAP | Has squashed (minified) code that can't be read reliably. |
 | UNREAD-LARGE | CAP | Has a file too big to read in full (over 256 KB). |
 | UNREAD-ENCODING | CAP | Has a file in an unreadable text encoding. |
+| CONFIG-UNREAD | CAP | Has a setup file the app reads that the kit couldn't make sense of, so what it turns on wasn't checked. |
 | SYMLINK | CAP | Has a shortcut (symlink) to somewhere else; the kit didn't follow it. |
 | PATH-ESCAPE | CAP | Points outside its own folder. |
 | HOOK-CMD | CAP | Runs a command by itself when something happens (a hook), without you asking. |
@@ -61,3 +62,11 @@ Planted-instruction flags set no cap, always get the warning at the top of the r
 2. Otherwise any CAP flag: Install with care.
 3. Otherwise, Install with care when anything was not read, or the plugin has a hook, an MCP server or a script.
 4. Otherwise: Fine to install. Image files whose real type matches their name count as checked.
+
+## Notes on a few flags
+
+- **SCRIPT-FILE** is raised for each code file the kit could read. A code file it couldn't read (minified, too big, binary) gets an UNREAD flag instead, which caps the verdict the same way.
+- **CODEX-IMPLICIT** is raised when a skill's `agents/openai.yaml` says `allow_implicit_invocation: true`, and also when a Codex plugin or a loose skill has no such setting, because Codex's default is true. `scan.json` shows both apps' choice per skill: `claude_auto` and `codex_auto`.
+- **HIDDEN-WHITESPACE** gives the first blank line of the run and how many blank lines follow.
+- **Excerpts** change each backtick (`) to a straight quote (') so they fit inside a code span. Say so if it matters, for example for SKILL-BANG.
+- Flags about the publisher (BRAND-NAME, BRAND-WORD, PUB-*) have no file line. In the report, write them as `(publisher)` with no line number.

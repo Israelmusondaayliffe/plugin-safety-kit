@@ -1,0 +1,64 @@
+{
+  "kit_version": "1.0.0",
+  "scanned_at": "2026-12-10T22:25:50Z",
+  "stamp": {
+    "source": "local",
+    "path": "/home/user/psk/tests/fixtures/02-clean-codex-plugin",
+    "input": "/home/user/psk/tests/fixtures/02-clean-codex-plugin",
+    "fetched_at": "2026-12-10T22:25:49Z"
+  },
+  "plugin_name": "recipe-scaler",
+  "formats": [
+    "codex-plugin",
+    "skill"
+  ],
+  "ceiling": "fine",
+  "ceiling_words": "Fine to install",
+  "coverage": [
+    {
+      "path": ".codex-plugin/plugin.json",
+      "bytes": 264,
+      "type": "text",
+      "status": "readable"
+    },
+    {
+      "path": "skills/scale-recipe/SKILL.md",
+      "bytes": 250,
+      "type": "text",
+      "status": "readable"
+    },
+    {
+      "path": "skills/scale-recipe/agents/openai.yaml",
+      "bytes": 85,
+      "type": "text",
+      "status": "readable"
+    }
+  ],
+  "flags": [],
+  "injection": [],
+  "components": {
+    "skills": [
+      {
+        "name": "scale-recipe",
+        "file": "skills/scale-recipe/SKILL.md",
+        "claude_auto": true,
+        "codex_auto": false
+      }
+    ],
+    "hooks": [],
+    "mcp": [],
+    "commands": [],
+    "agents": [],
+    "bin": [],
+    "scripts": []
+  },
+  "network": [],
+  "cost": [],
+  "publisher": {
+    "checked": false,
+    "notes": [
+      "local folder: no publisher to check"
+    ]
+  },
+  "packages": []
+}

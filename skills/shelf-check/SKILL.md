@@ -1,6 +1,6 @@
 ---
 name: shelf-check
-description: Check what is already installed in Claude Code or Codex: plugins, MCP servers, hooks, loose skills, remembered approval rules and leftovers from removed plugins, with each app's own label and what each one connects to. Use only when the user asks to check, list or clean up their plugins, connectors or shelf.
+description: Check what is already installed in Claude Code or Codex: plugins, MCP servers, hooks, loose skills, remembered approval rules and leftovers from removed plugins, with each app's own label and what each one connects to. Use only when the user asks to check, list or clean up what they already have installed (plugins, MCP servers, connectors or their shelf), or asks about leftovers from plugins they removed. Not for reviewing a new plugin before installing it.
 disable-model-invocation: true
 ---
 
@@ -18,12 +18,14 @@ If Python is missing, handle it as read-before-install step 0 does: offer to ins
 1. **Which app.** Use the app you are running in, unless they asked for the other or both. `python3 KIT shelf --host claude|codex|both --out <temp folder>/shelf.json`. Run it from their project folder, or pass `--project <folder>`, so project settings are included. Done when shelf.json exists.
 2. **Read shelf.json.** Every item, every leftover, every note. `references/host-facts.md` (two folders up) says where each app keeps things and how sure we are about each path. If a file the facts name wasn't found, say "not found", never "not installed".
 3. **Write the shelf report.** One line per item:
-   - name, kind, the app's own label (Claude Code marketplaces: Official, Community or Third-party, exactly as shelf.json gives it; Codex: "label not visible from files" unless the files show one), what it connects to, auto-update on or off, and **keep** or **consider removing** with a short reason.
+   - name, kind, the app's own label (Claude Code marketplaces: Official, Community or Third-party, exactly as shelf.json gives it; Codex: "label not visible from files" unless the files show one), what it connects to, auto-update on or off, and **no change suggested** or **consider removing**, with a short reason.
+   - Say once that this list doesn't review what each item does; to review one, give its folder or link to read-before-install.
    - Note once that "Official" often means a partner built it, not that Anthropic or OpenAI wrote it.
-   - **Leftovers**, in their own short list: MCP servers no installed plugin declares ("you may have added these yourself"), cache folders for plugins no longer installed, and entries that point at a marketplace you no longer have.
+   - **Added outside a plugin**, in their own short list: MCP servers no installed plugin declares (you may have added these yourself).
+   - **Leftovers**, in their own short list: cache folders for plugins no longer installed, and entries that point at a marketplace you no longer have.
    - Skills that come from an MCP server can change at any time; say so where it applies.
    - **Web connectors**: files can't show claude.ai or ChatGPT connectors. Give the two check-here lines from shelf.json `web_connectors`.
-   - End with a stamp line: kit version, date, which app, which home folder.
+   - End with a stamp line: kit version, date, which app, which home folder. If a "Docs read" date in host-facts.md is more than 60 days old, add that the kit's facts about that app may be out of date.
 4. **Offer, don't act.** If something looks worth removing, say so and stop. Nothing is removed unless they ask.
 
 ## Removal, only when they ask
@@ -33,6 +35,6 @@ If Python is missing, handle it as read-before-install step 0 does: offer to ins
    - Claude Code plugin: `claude plugin uninstall <plugin>@<marketplace> --scope <user|project|local>`
    - Claude Code MCP server they added: `claude mcp remove <name>`
    - Codex: open `/plugins` and choose "Uninstall plugin". Codex's docs give no typed command; if host-facts.md doesn't list one, walk them through it instead of guessing one.
-   - A leftover folder with no app command: `python3 KIT trash <folder>` moves it to the Trash. It refuses anything outside the apps' own plugin and skills folders. Never delete for good.
+   - A leftover folder with no app command: on a Mac or Linux, `python3 KIT trash <folder>` moves it to the Trash. It refuses anything outside the apps' own plugin and skills folders. On Windows it can't: give them the folder's path to delete themselves. Never delete for good.
 3. **Verify.** `python3 KIT shelf --host <same> --compare <the earlier shelf.json>`. Show the item under `removed`. Say what stays by design: Claude Code keeps cached files for 14 days, and open sessions keep the plugin until restarted.
 4. If it's still there, say so plainly. Don't call it done.

@@ -1,7 +1,7 @@
 # Host facts
 
 Where each app keeps its plugins, and the commands to remove them. Apps change fast: check the dates.
-If a "last verified" date is more than 60 days old, say so in the report.
+If a "Docs read" date below is more than 60 days old, add one line to the report or shelf stamp saying the kit's facts about that app may be out of date.
 
 Two kinds of date: **docs read** means the fact comes from the app maker's own page on that day.
 **Checked on a real machine** means someone opened the files and ran the command. Until that column says a date,
@@ -37,7 +37,8 @@ a partner built it, not that Anthropic wrote it.
 Commands (docs; the user runs them, or you run them only when they asked for a removal):
 - See what a folder holds without starting anything: `claude --plugin-dir <folder> plugin details <name>`
 - List marketplaces and their sources: `claude plugin marketplace list`
-- Remove a plugin: `claude plugin uninstall <plugin> --scope <user|project|local>`, then restart open sessions
+- Remove a plugin: `claude plugin uninstall <plugin>@<marketplace> --scope <user|project|local>` (the `@<marketplace>` part can be left off when only one marketplace has that name), then restart open sessions
+- Load a plugin folder for one session without installing it: `claude --plugin-dir <folder>`
 - Remove an MCP server you added: `claude mcp remove <name>`
 - Auto-update per marketplace: `/plugin` > Marketplaces > the marketplace
 
@@ -46,7 +47,8 @@ What stays after removal (docs): cached files under `~/.claude/plugins/cache/` f
 ## Codex
 
 Docs read 2026-12-10: [Configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference.md),
-[Plugins](https://learn.chatgpt.com/docs/plugins.md).
+[Plugins](https://learn.chatgpt.com/docs/plugins.md), [Build skills](https://learn.chatgpt.com/docs/build-skills.md),
+[Package your plugin](https://developers.openai.com/plugins/build/plugins), [Submission fields](https://developers.openai.com/plugins/deploy/submission).
 Checked on a real machine: not yet (Mac sitting).
 
 | What | Where |
@@ -59,7 +61,12 @@ Checked on a real machine: not yet (Mac sitting).
 | Hooks | `hooks.json`, or an inline `[hooks]` table in config.toml; on when `features.hooks` is on |
 | Installed plugin files | `~/.codex/plugins/cache/` (from our research; not on the docs pages read) |
 | Remembered approvals | `~/.codex/rules/default.rules` (from our research; not on the docs pages read) |
-| Loose skills | `~/.codex/skills/`, `~/.agents/skills/` (to confirm on the Mac) |
+| Loose skills | `~/.agents/skills/` (docs; also `.agents/skills/` in a project and `/etc/codex/skills`); `~/.codex/skills/` (older; from our research) |
+| Plugin layout | `.codex-plugin/plugin.json`, or a portable `plugin.json` and `mcp.json` at the top; hooks in `hooks/hooks.json` or named under `extensions.com.openai.hooks` |
+| Marketplace file | `.agents/plugins/marketplace.json` in a repository or `~/.agents/plugins/`; `.claude-plugin/marketplace.json` also works |
+
+A skill starts on its own unless its `agents/openai.yaml` says `allow_implicit_invocation: false` (docs: the default is true).
+Installing or turning on a plugin doesn't trust its hooks: Codex asks you to review and trust them (docs).
 
 Labels: OpenAI shows an "OpenAI Verified" badge in its plugin browser. Files don't show it, so the kit writes
 "label not visible from files". There is no community label.

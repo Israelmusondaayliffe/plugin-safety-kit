@@ -64,6 +64,7 @@ FLAGS = {
     "UNREAD-MINIFIED": ("CAP", "Has squashed (minified) code that can't be read reliably."),
     "UNREAD-LARGE": ("CAP", "Has a file too big to read in full (over 256 KB)."),
     "UNREAD-ENCODING": ("CAP", "Has a file in an unreadable text encoding."),
+    "CONFIG-UNREAD": ("CAP", "Has a setup file the app reads that the kit couldn't make sense of, so what it turns on wasn't checked."),
     "SYMLINK": ("CAP", "Has a shortcut (symlink) to somewhere else; the kit didn't follow it."),
     "PATH-ESCAPE": ("CAP", "Points outside its own folder."),
     "HOOK-CMD": ("CAP", "Runs a command by itself when something happens (a hook), without you asking."),
@@ -357,12 +358,27 @@ def safe_extract(zip_bytes, dest, sub_path=""):
 def parse_source(target):
     """Work out what kind of input this is. Returns a dict with kind and details."""
     t = target.strip().strip("<>").strip()
+    skill = None
+    # A pasted install command: keep only what it installs.
+    m = re.match(r"^\$?\s*(?:npx\s+(?:-y\s+)?skills(?:@\S+)?\s+add|/plugin\s+(?:marketplace\s+add|install)|"
+                 r"(?:claude|codex)\s+plugin\s+(?:marketplace\s+add|install|add))\s+(.+)$", t, re.I)
+    if m:
+        words = m.group(1).split()
+        if "--skill" in words and words.index("--skill") + 1 < len(words):
+            skill = words[words.index("--skill") + 1]
+        t = next((w for w in words if not w.startswith("-") and w != skill), "")
+    if re.match(r"^(?:www\.)?(?:github\.com|gitlab\.com|codeberg\.org|bitbucket\.org|skills\.sh)/", t, re.I):
+        t = "https://" + t
     if os.path.isdir(os.path.expanduser(t)):
         return {"kind": "local", "path": os.path.abspath(os.path.expanduser(t))}
     if re.match(r"^https?://", t, re.I):
         u = urllib.parse.urlparse(t)
         host = u.netloc.lower().split("@")[-1].split(":")[0]
         parts = [p for p in u.path.split("/") if p]
+        if host in ("skills.sh", "www.skills.sh") and len(parts) >= 2 and parts[0].lower() not in SKILLS_SH_PAGES:
+            # skills.sh pages are named <owner>/<repo>/<skill> after the GitHub repository they list.
+            return {"kind": "github", "owner": parts[0], "repo": parts[1], "ref": None, "path": "",
+                    "skill": parts[2] if len(parts) >= 3 else skill, "url": t}
         if host in ("github.com", "www.github.com") and len(parts) >= 2:
             owner, repo = parts[0], re.sub(r"\.git$", "", parts[1])
             ref, path = None, ""
@@ -389,10 +405,25 @@ def parse_source(target):
         return {"kind": "listing", "url": t}
     if re.match(r"^[\w.-]+/[\w.-]+$", t) and not os.path.exists(t):
         owner, repo = t.split("/")
-        return {"kind": "github", "owner": owner, "repo": repo, "ref": None, "path": "", "url": "https://github.com/" + t}
+        return {"kind": "github", "owner": owner, "repo": repo, "ref": None, "path": "", "skill": skill,
+                "url": "https://github.com/" + t}
     if re.match(r"^[\w.@-]+$", t):
         return {"kind": "name", "name": t}
     return {"kind": "unknown", "input": t}
+
+
+SKILLS_SH_PAGES = {"search", "about", "topic", "topics", "api", "docs", "leaderboard", "trending", "new", "login"}
+
+
+def skill_folder(zip_bytes, skill):
+    """Inside a downloaded repository, the one folder that holds the named skill, or None."""
+    try:
+        names = [n.split("/", 1)[1] for n in zipfile.ZipFile(io.BytesIO(zip_bytes)).namelist() if "/" in n]
+    except Exception:
+        return None
+    hits = sorted({os.path.dirname(n) for n in names if os.path.basename(n) == "SKILL.md" and
+                   os.path.basename(os.path.dirname(n)).lower() == skill.lower()})
+    return hits[0] if len(hits) == 1 else None
 
 
 GH_NOT_REPO = {"orgs", "settings", "marketplace", "topics", "features", "about", "login", "signup", "sponsors", "apps",
@@ -524,6 +555,10 @@ def cmd_fetch(args):
             if not re.match(r"^[0-9a-f]{40}$", sha):
                 raise ValueError("no commit")
             data, _ = http_get("https://codeload.github.com/%s/%s/zip/%s" % (o, r, sha))
+            if src.get("skill") and not src.get("path"):
+                found = skill_folder(data, src["skill"])
+                src["path"] = found or ""
+                stamp["skill"] = src["skill"] if found else "%s (not found as one folder; whole repository read)" % src["skill"]
             info, err = safe_extract(data, work, src.get("path", ""))
             if err:
                 shutil.rmtree(work, ignore_errors=True)
@@ -627,7 +662,7 @@ def classify(path, size):
 
 
 def frontmatter(text):
-    m = re.match(r"^---\s*\n(.*?)\n---", text, re.S)
+    m = re.match(r"^---\s*\n(.*?)\n---", text.lstrip("\ufeff"), re.S)
     fm = {}
     if m:
         for line in m.group(1).splitlines():
@@ -635,6 +670,9 @@ def frontmatter(text):
                 k, v = line.split(":", 1)
                 fm[k.strip()] = v.strip().strip('"').strip("'")
     return fm
+
+
+CONFIG_JSON = ("plugin.json", "hooks.json", ".mcp.json", "mcp.json", "marketplace.json", "monitors.json", ".lsp.json", "lsp.json", ".app.json")
 
 
 class Scanner:
@@ -681,6 +719,18 @@ class Scanner:
             if s["target"].startswith("/") or ".." in s["target"].split("/"):
                 self.add("PATH-ESCAPE", s["path"], 0, "-> " + s["target"])
 
+    def codex_policy(self):
+        """Codex starts a skill on its own unless its agents/openai.yaml says allow_implicit_invocation: false (default true)."""
+        codex = "codex-plugin" in self.formats or not ({"claude-plugin", "plugin"} & self.formats)
+        for sk in self.components["skills"]:
+            folder = os.path.dirname(sk["file"])
+            yaml_rel = (folder + "/" if folder else "") + "agents/openai.yaml"
+            y = read_text(os.path.join(self.root, yaml_rel)) if os.path.isfile(os.path.join(self.root, yaml_rel)) else None
+            off = bool(y and re.search(r"allow_implicit_invocation:\s*false", y))
+            sk["codex_auto"] = not off
+            if codex and not off and not (y and re.search(r"allow_implicit_invocation:\s*true", y)):
+                self.add("CODEX-IMPLICIT", sk["file"], 1, "no agents/openai.yaml setting, and Codex's default is to start it on its own")
+
     def rel(self, full):
         return os.path.relpath(full, self.root).replace(os.sep, "/")
 
@@ -717,6 +767,8 @@ class Scanner:
             self.add("SCRIPT-FILE", rel, 1, "code file: " + rel)
             self.components["scripts"].append(rel)
         # formats and components
+        if ext == ".json" and base in CONFIG_JSON and read_json_text(text) is None:
+            self.add("CONFIG-UNREAD", rel, 1, "couldn't read %s as JSON" % base)
         if rel.endswith(".claude-plugin/plugin.json") or rel.endswith(".codex-plugin/plugin.json") or base == "plugin.json":
             self.manifest(rel, text)
         if base in (".mcp.json", "mcp.json") or base.endswith(".mcp.json"):
@@ -739,7 +791,7 @@ class Scanner:
             fm = frontmatter(text)
             self.formats.add("skill")
             self.components["skills"].append({"name": fm.get("name", parts[-2] if len(parts) > 1 else base), "file": rel,
-                                              "auto": fm.get("disable-model-invocation", "false").lower() != "true"})
+                                              "claude_auto": fm.get("disable-model-invocation", "false").lower() != "true"})
             if not self.plugin_names and len(parts) <= 2:
                 self.plugin_names.append(fm.get("name", ""))
             if fm.get("allowed-tools"):
@@ -798,7 +850,13 @@ class Scanner:
     def hidden_and_injection(self, rel, text):
         hidden_spans = []
         for m in WS_RUN.finditer(text):
-            self.add("HIDDEN-WHITESPACE", rel, line_of(text, m.start()), "%d blank lines or spaces in a row" % len(m.group(0)))
+            run = m.group(0)
+            if "\n" in run:
+                mid_line = m.start() > 0 and text[m.start() - 1] != "\n"
+                first = line_of(text, m.start()) + (1 if mid_line else 0)
+                self.add("HIDDEN-WHITESPACE", rel, first, "%d blank lines in a row" % (run.count("\n") - (1 if mid_line else 0)))
+            else:
+                self.add("HIDDEN-WHITESPACE", rel, line_of(text, m.start()), "%d spaces in a row" % len(run))
             hidden_spans.append((m.end(), len(text)))   # everything after a long blank run is out of a reader's sight
         zw = ZW.search(text.lstrip("﻿"))
         if zw:
@@ -835,12 +893,32 @@ class Scanner:
         for key, fid in (("monitors", "MONITOR-CMD"), ("mods", "MOD-CODE"), ("lspServers", "LSP-SERVER")):
             if data.get(key):
                 self.add(fid, rel, line_of(text, max(text.find('"%s"' % key), 0)), "%s: %s" % (key, excerpt(json.dumps(data[key]))))
-        if data.get("hooks") and not isinstance(data.get("hooks"), str):
-            self.hooks(rel, text, data["hooks"])
-        elif isinstance(data.get("hooks"), str):
-            self.components["hooks"].append({"file": rel, "command": "hooks file: " + data["hooks"]})
-            self.add("HOOK-CMD", rel, line_of(text, text.find('"hooks"')), "hooks: " + data["hooks"])
+        if isinstance(data.get("mcpServers"), str):
+            self.linked_file(data["mcpServers"], "mcp")
+        ext = (data.get("extensions") or {}).get("com.openai") if isinstance(data.get("extensions"), dict) else None
+        for hk in (data.get("hooks"), (ext or {}).get("hooks") if isinstance(ext, dict) else None):
+            if hk and not isinstance(hk, str):
+                self.hooks(rel, text, hk)
+            elif isinstance(hk, str):
+                self.components["hooks"].append({"file": rel, "event": None, "command": "hooks file: " + hk})
+                self.add("HOOK-CMD", rel, line_of(text, max(text.find(json.dumps(hk)), 0)), "hooks: " + hk)
+                self.linked_file(hk, "hooks")
         self.path_values(rel, text, data)
+
+    def linked_file(self, path, kind):
+        """A manifest can point at its MCP or hooks file by path. Files with the usual names are read anyway."""
+        full = os.path.normpath(os.path.join(self.root, path))
+        if not (full + os.sep).startswith(os.path.normpath(self.root) + os.sep) or not os.path.isfile(full) or os.path.islink(full):
+            return
+        if os.path.basename(full) in (".mcp.json", "mcp.json", "hooks.json") or os.path.basename(full).endswith(".mcp.json"):
+            return
+        rel = self.rel(full)
+        text = read_text(full) or ""
+        data = read_json_text(text)
+        if kind == "mcp":
+            self.mcp_json(rel, text, data)
+        elif data is not None:
+            self.hooks(rel, text, data.get("hooks", data) if isinstance(data, dict) else data)
 
     def path_values(self, rel, text, data):
         def walk(o, key=""):
@@ -958,7 +1036,7 @@ class Scanner:
 
 def read_json_text(text):
     try:
-        return json.loads(text)
+        return json.loads(text.lstrip("\ufeff"))
     except Exception:
         return None
 
@@ -1005,7 +1083,7 @@ def pinned(pkg):
     return False
 
 
-def package_facts(cmdline):
+def package_facts(cmdline, offline=False):
     """Q9: registry facts for a package a local MCP server downloads (npm or PyPI). The package's code is not read."""
     facts = []
     for m in re.finditer(r"\b(npx|bunx|uvx|pipx\s+run|pnpm\s+dlx|yarn\s+dlx)\b", cmdline):
@@ -1021,6 +1099,10 @@ def package_facts(cmdline):
         else:
             name, _, ver = pkg.partition("==")
         fact = {"package": pkg, "registry": registry, "pinned": bool(ver), "code_read": False}
+        if offline:
+            fact["note"] = "not looked up (the scan ran with --offline)"
+            facts.append(fact)
+            continue
         try:
             if registry == "npm":
                 doc = json.loads(http_get("https://registry.npmjs.org/" + urllib.parse.quote(name, safe="@"), limit=30 * 1024 * 1024)[0])
@@ -1039,8 +1121,13 @@ def package_facts(cmdline):
                              "published": (files[0].get("upload_time") or "")[:10] if files else None,
                              "maintainers": [info.get("author") or info.get("maintainer")],
                              "repository": (info.get("project_urls") or {}).get("Source") or info.get("home_page")})
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                fact["note"] = "not found on the registry under this name (HTTP 404): nothing is published there now, and anyone could publish under it later"
+            else:
+                fact["note"] = "could not check the registry (HTTP %d)" % e.code
         except Exception as e:
-            fact["note"] = "could not check the registry (%s)" % type(e).__name__
+            fact["note"] = "could not check the registry (%s: %s)" % (type(e).__name__, excerpt(str(e))[:80])
         facts.append(fact)
     return facts
 
@@ -1063,6 +1150,9 @@ def cmd_scan(args):
     pub = read_json(args.publisher_fixture) if args.publisher_fixture else stamp.get("publisher")
     s = Scanner(root, stamp)
     s.walk()
+    if not s.coverage:
+        fail(2, "That folder has no files to review: %s" % args.target)
+    s.codex_policy()
     if len(s.coverage) > MAX_FILES:
         fail(2, "The plugin has more than %d files; the kit stops rather than read part of it." % MAX_FILES)
     s.publisher_flags(pub)
@@ -1073,7 +1163,7 @@ def cmd_scan(args):
     result = {
         "kit_version": KIT_VERSION,
         "scanned_at": now_iso(),
-        "stamp": {k: stamp.get(k) for k in ("source", "repo", "ref", "commit", "path", "url", "listing", "marketplace", "sha256", "input", "fetched_at") if stamp.get(k)},
+        "stamp": {k: stamp.get(k) for k in ("source", "repo", "ref", "commit", "path", "url", "listing", "skill", "marketplace", "sha256", "input", "fetched_at") if stamp.get(k)},
         "plugin_name": s.plugin_names[0] if s.plugin_names else os.path.basename(root.rstrip("/")),
         "formats": sorted(s.formats),
         "ceiling": ceiling,
@@ -1085,7 +1175,7 @@ def cmd_scan(args):
         "network": sorted(s.network),
         "cost": s.cost,
         "publisher": pub or {"checked": False, "notes": ["local folder: no publisher to check"]},
-        "packages": [] if args.offline else [f for m in s.components["mcp"] if m.get("command") for f in package_facts(m["command"])],
+        "packages": [f for m in s.components["mcp"] if m.get("command") for f in package_facts(m["command"], offline=args.offline)],
     }
     path = os.path.join(work, "scan.json")
     with open(path, "w", encoding="utf-8") as f:
