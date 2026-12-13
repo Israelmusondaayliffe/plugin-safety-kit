@@ -3,7 +3,8 @@
     "github@claude-plugins-official": true,
     "note-helper@cool-tools": true,
     "old-thing@gone-market": true,
-    "ghost@cool-tools": true
+    "ghost@cool-tools": true,
+    "helper@builtin": true
   },
   "permissions": {
     "allow": [

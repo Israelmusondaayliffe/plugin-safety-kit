@@ -214,6 +214,9 @@ def main():
         labels = {i["name"]: i.get("label", "") for i in sh["items"]}
         wrong = {n: labels.get(n) for n, want in e["labels"].items() if want not in (labels.get(n) or "")}
         check("shelf", "%s: app labels match" % home, not wrong, wrong)
+        false_left = [n for n in e.get("not_leftovers", []) if n in [l["name"] for l in sh["leftovers"]]]
+        false_item = [n for n in e.get("not_items", []) if n in [i["name"] for i in sh["items"]]]
+        check("shelf", "%s: built-in and account-synced items aren't called leftovers" % home, not false_left and not false_item, false_left + false_item)
 
     # ---- done-bar 6 (cloud half): removal then verify, on a copied tree with a stub host command
     tmp_home = os.path.join(tempfile.mkdtemp(prefix="psk-home-"), "home")

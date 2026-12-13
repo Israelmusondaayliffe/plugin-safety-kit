@@ -51,6 +51,21 @@
         "claude",
         "hook",
         "Stop: echo done"
+      ],
+      [
+        "claude",
+        "plugin",
+        "helper@builtin"
+      ],
+      [
+        "claude",
+        "plugin",
+        "viewer@synced"
+      ],
+      [
+        "claude",
+        "skill",
+        "docs"
       ]
     ],
     "leftovers": [
@@ -79,7 +94,14 @@
       "github@claude-plugins-official": "Official",
       "note-helper@cool-tools": "Third-party",
       "anthropic-plugins": "source isn't Anthropic's"
-    }
+    },
+    "not_leftovers": [
+      "helper@builtin",
+      "synced"
+    ],
+    "not_items": [
+      "synced"
+    ]
   },
   "codex-mixed": {
     "host": "codex",
@@ -118,6 +140,26 @@
         "codex",
         "skill",
         "loose-skill"
+      ],
+      [
+        "codex",
+        "plugin",
+        "gh@openai-curated"
+      ],
+      [
+        "codex",
+        "plugin",
+        "acct-only@openai-curated-remote"
+      ],
+      [
+        "codex",
+        "marketplace",
+        "openai-curated"
+      ],
+      [
+        "codex",
+        "rule",
+        "prefix_rule(pattern=[\"rm\"], decision=\"forbidden\")"
       ]
     ],
     "leftovers": [
@@ -137,6 +179,12 @@
         "old-plugin@gone-market"
       ]
     ],
-    "labels": {}
+    "labels": {},
+    "not_leftovers": [
+      "gh@openai-curated",
+      "gh@openai-curated-remote",
+      "acct-only@openai-curated-remote"
+    ],
+    "not_items": []
   }
 }

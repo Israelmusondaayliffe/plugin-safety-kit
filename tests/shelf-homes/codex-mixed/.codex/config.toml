@@ -12,3 +12,6 @@ enabled = false
 [mcp_servers.my-notes]
 command = "npx"
 args = ["-y", "notes-mcp@1.0.0"]
+
+[plugins."gh@openai-curated"]
+enabled = true

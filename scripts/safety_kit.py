@@ -1354,7 +1354,10 @@ def shelf_claude(home, project, items, leftovers, notes):
                                   "Its marketplace is no longer on your list."))
     for key, (v, sf) in sorted(enabled.items()):
         name, _, mkt = key.partition("@")
-        if v and key not in installed:
+        if mkt == "builtin":
+            if v:
+                items.append(item("claude", "plugin", key, "built into Claude Code", "nothing to check in files: it ships inside the app", None, sf))
+        elif v and key not in installed:
             leftovers.append(item("claude", "enabled-entry", key, "", "", None, sf, "Turned on in settings but not installed."))
         elif v and mkt not in known and mkt not in extra_mkts:
             if key not in [l["name"] for l in leftovers]:
@@ -1370,6 +1373,16 @@ def shelf_claude(home, project, items, leftovers, notes):
                 if (mkt, p) not in installed_names:
                     leftovers.append(item("claude", "cache-folder", "%s@%s" % (p, mkt), "", "", None, os.path.join(mdir, p),
                                           "Files left from a plugin that is no longer installed. Claude Code clears its own cache after 14 days."))
+    synced = os.path.join(pdir, "synced")
+    for acct in (sorted(os.listdir(synced)) if os.path.isdir(synced) else []):
+        adir = os.path.join(synced, acct)
+        for p in (sorted(os.listdir(adir)) if os.path.isdir(adir) else []):
+            if os.path.isdir(os.path.join(adir, p)) and not p.startswith("."):
+                mcp = mcp_names_in(os.path.join(adir, p))
+                declared_mcp |= mcp
+                items.append(item("claude", "plugin", re.sub(r"~g\d+$", "", p) + "@synced", "synced from your claude.ai account",
+                                  ", ".join(sorted(mcp)) or "nothing outside the app found in its files", None, os.path.join(adir, p),
+                                  "Added or removed on claude.ai, not with a command here."))
     cj = read_json(os.path.join(home, ".claude.json")) or {}
     mcps = [("user", n, cfg, os.path.join(home, ".claude.json")) for n, cfg in (cj.get("mcpServers") or {}).items()]
     for proj, pcfg in (cj.get("projects") or {}).items():
@@ -1388,6 +1401,16 @@ def shelf_claude(home, project, items, leftovers, notes):
                          (os.path.join(c, "agents"), "agent"), (os.path.join(c, "commands"), "command")):
         if os.path.isdir(folder):
             for n in sorted(os.listdir(folder)):
+                if n.startswith("."):
+                    continue
+                if kind == "skill" and n == "synced" and os.path.isdir(os.path.join(folder, n)):
+                    for acct in sorted(os.listdir(os.path.join(folder, n))):
+                        adir = os.path.join(folder, n, acct)
+                        for sk in (sorted(os.listdir(adir)) if os.path.isdir(adir) else []):
+                            if os.path.isdir(os.path.join(adir, sk)):
+                                items.append(item("claude", "skill", sk, "synced from your claude.ai account", "", None, os.path.join(adir, sk),
+                                                  "Turned on or off on claude.ai, not here."))
+                    continue
                 items.append(item("claude", kind, n, "loose (not from a plugin)", "", None, os.path.join(folder, n)))
     if not os.path.isdir(c):
         notes.append("No Claude Code folder found at %s." % c)
@@ -1398,12 +1421,24 @@ def mcp_names_in(path):
     if not path or not os.path.isdir(path):
         return names
     for rel in (".mcp.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
-        d = read_json(os.path.join(path, rel)) or {}
+        d = read_json(os.path.join(path, rel))
+        if not isinstance(d, dict):
+            continue
         servers = d.get("mcpServers") if isinstance(d.get("mcpServers"), dict) else (d if rel == ".mcp.json" else {})
         if rel == ".mcp.json" and "mcpServers" in d:
             servers = d["mcpServers"]
         names |= {k for k, v in (servers or {}).items() if isinstance(v, dict)}
     return names
+
+
+CODEX_BUILTIN_MARKETS = ("openai-curated", "openai-bundled", "openai-primary-runtime")
+
+
+def app_names_in(path):
+    """ChatGPT connectors a Codex plugin asks for (.app.json)."""
+    d = read_json(os.path.join(path, ".app.json")) if path else None
+    apps = d.get("apps") if isinstance(d, dict) else None
+    return set(apps) if isinstance(apps, dict) else set()
 
 
 def shelf_codex(home, items, leftovers, notes):
@@ -1417,23 +1452,63 @@ def shelf_codex(home, items, leftovers, notes):
         info = info or {}
         items.append(item("codex", "marketplace", mkt, "label not visible from files", str(info.get("source") or ""),
                           None, cfg_path))
+    # Codex also has marketplaces config.toml doesn't list: its own, and "personal" (seen on a Mac, 2026-12-13).
+    known = set(mkts)
+    personal_file = os.path.join(home, ".agents", "plugins", "marketplace.json")
+    personal = read_json(personal_file)
+    if isinstance(personal, dict):
+        known.add(str(personal.get("name") or "personal"))
+        if str(personal.get("name") or "personal") not in mkts:
+            items.append(item("codex", "marketplace", str(personal.get("name") or "personal"), "label not visible from files",
+                              "your own list of plugins on this computer", None, personal_file))
+    used = {k.partition("@")[2] for k in plugins}
+    for mkt in CODEX_BUILTIN_MARKETS:
+        known.add(mkt)
+        if mkt in used and mkt not in mkts:
+            items.append(item("codex", "marketplace", mkt, "label not visible from files", "comes with Codex", None, cfg_path))
     cache = os.path.join(x, "plugins", "cache")
     for key, info in sorted(plugins.items()):
         name, _, mkt = key.partition("@")
         on = (info or {}).get("enabled", True)
-        pdir = os.path.join(cache, mkt, name)
-        ver = sorted(os.listdir(pdir))[-1] if os.path.isdir(pdir) and os.listdir(pdir) else ""
+        pdir, ver = "", ""
+        for cand in (os.path.join(cache, mkt, name), os.path.join(cache, mkt + "-remote", name)):
+            if os.path.isdir(cand) and os.listdir(cand):
+                pdir, ver = cand, sorted(os.listdir(cand))[-1]
+                break
         mcp = mcp_names_in(os.path.join(pdir, ver)) if ver else set()
+        apps = app_names_in(os.path.join(pdir, ver)) if ver else set()
         declared_mcp |= mcp
-        items.append(item("codex", "plugin", key, "label not visible from files", ", ".join(sorted(mcp)) or "nothing outside the app found in its files",
+        conn = ", ".join(sorted(mcp) + ["ChatGPT connector: " + a for a in sorted(apps)])
+        if not ver:
+            conn = "its files weren't found in Codex's cache, so this wasn't checked"
+        items.append(item("codex", "plugin", key, "label not visible from files", conn or "nothing outside the app found in its files",
                           None, cfg_path, "" if on else "Installed but turned off."))
-        if mkt and mkts and mkt not in mkts:
+        if mkt and mkt not in known:
             leftovers.append(item("codex", "missing-marketplace", key, "", "", None, cfg_path, "Its marketplace is no longer on your list."))
+        elif isinstance(personal, dict) and mkt == str(personal.get("name") or "personal") and \
+                name not in [p.get("name") for p in personal.get("plugins") or [] if isinstance(p, dict)]:
+            leftovers.append(item("codex", "unlisted-plugin", key, "", "", None, cfg_path,
+                                  "config.toml still has it, but its marketplace no longer lists it."))
     if os.path.isdir(cache):
         for mkt in sorted(os.listdir(cache)):
             if not os.path.isdir(os.path.join(cache, mkt)):
                 continue
             for p in sorted(os.listdir(os.path.join(cache, mkt))):
+                if p.startswith("."):
+                    continue
+                if mkt.endswith("-remote"):
+                    # Copies of plugins installed through your ChatGPT account; config.toml may not list them.
+                    if "%s@%s" % (p, mkt[:-7]) not in plugins:
+                        pd = os.path.join(cache, mkt, p)
+                        vers = sorted(os.listdir(pd)) if os.path.isdir(pd) else []
+                        vdir = os.path.join(pd, vers[-1]) if vers else ""
+                        mcp, apps = mcp_names_in(vdir), app_names_in(vdir)
+                        declared_mcp |= mcp
+                        items.append(item("codex", "plugin", "%s@%s" % (p, mkt), "label not visible from files",
+                                          ", ".join(sorted(mcp) + ["ChatGPT connector: " + a for a in sorted(apps)])
+                                          or "nothing outside the app found in its files", None, pd,
+                                          "Copied from your ChatGPT account. config.toml doesn't list it, so files can't show whether it is on: check /plugins in Codex."))
+                    continue
                 if "%s@%s" % (p, mkt) not in plugins:
                     leftovers.append(item("codex", "cache-folder", "%s@%s" % (p, mkt), "", "", None, os.path.join(cache, mkt, p),
                                           "Files left from a plugin that is no longer installed."))
@@ -1444,11 +1519,20 @@ def shelf_codex(home, items, leftovers, notes):
         if n not in declared_mcp:
             leftovers.append(item("codex", "undeclared-mcp", n, "", conn.strip(), None, cfg_path,
                                   "No installed plugin declares this server; you may have added it yourself."))
-    rules = read_text(os.path.join(x, "rules", "default.rules")) or ""
-    for line in rules.splitlines():
-        if line.strip() and not line.strip().startswith("#"):
-            items.append(item("codex", "remembered-rule", excerpt(line)[:100], "your own setting", "skips the ask for this", None,
-                              os.path.join(x, "rules", "default.rules"), "Remembered approval. Remove it if you don't recognise it."))
+    rdir = os.path.join(x, "rules")
+    for rf in (sorted(os.listdir(rdir)) if os.path.isdir(rdir) else []):
+        if not rf.endswith(".rules"):
+            continue
+        for line in (read_text(os.path.join(rdir, rf)) or "").splitlines():
+            if not line.strip() or line.strip().startswith("#"):
+                continue
+            d = re.search(r"decision\s*=\s*[\"'](\w+)", line)
+            if d and d.group(1) != "allow":
+                items.append(item("codex", "rule", excerpt(line)[:100], "your own setting", "blocks this, or asks first", None,
+                                  os.path.join(rdir, rf), "A rule that stops or asks. Not an approval."))
+            else:
+                items.append(item("codex", "remembered-rule", excerpt(line)[:100], "your own setting", "skips the ask for this", None,
+                                  os.path.join(rdir, rf), "Remembered approval. Remove it if you don't recognise it."))
     hooks = read_json(os.path.join(x, "hooks.json")) or {}
     for c in _commands(cfg.get("hooks") or {}):
         items.append(item("codex", "hook", excerpt(c)[:60], "your own setting", "runs on your computer", None, cfg_path))

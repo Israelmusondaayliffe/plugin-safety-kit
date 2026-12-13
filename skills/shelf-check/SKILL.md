@@ -18,7 +18,7 @@ If Python is missing, handle it as read-before-install step 0 does: offer to ins
 1. **Which app.** Use the app you are running in, unless they asked for the other or both. `python3 KIT shelf --host claude|codex|both --out <temp folder>/shelf.json`. Run it from their project folder, or pass `--project <folder>`, so project settings are included. Done when shelf.json exists.
 2. **Read shelf.json.** Every item, every leftover, every note. `references/host-facts.md` (two folders up) says where each app keeps things and how sure we are about each path. If a file the facts name wasn't found, say "not found", never "not installed".
 3. **Write the shelf report.** One line per item:
-   - name, kind, the app's own label (Claude Code marketplaces: Official, Community or Third-party, exactly as shelf.json gives it; Codex: "label not visible from files" unless the files show one), what it connects to, auto-update on or off, and **no change suggested** or **consider removing**, with a short reason.
+   - name, kind, the app's own label (Claude Code marketplaces: Official, Community or Third-party, exactly as shelf.json gives it; Codex: "label not visible from files" unless the files show one), what it connects to, auto-update on or off (say "not shown in files" when shelf.json gives none), and **no change suggested** or **consider removing**, with a short reason.
    - Say once that this list doesn't review what each item does; to review one, give its folder or link to read-before-install.
    - Note once that "Official" often means a partner built it, not that Anthropic or OpenAI wrote it.
    - **Added outside a plugin**, in their own short list: MCP servers no installed plugin declares (you may have added these yourself).
@@ -34,7 +34,9 @@ If Python is missing, handle it as read-before-install step 0 does: offer to ins
 2. Remove it with the app's own command from host-facts.md:
    - Claude Code plugin: `claude plugin uninstall <plugin>@<marketplace> --scope <user|project|local>`
    - Claude Code MCP server they added: `claude mcp remove <name>`
-   - Codex: open `/plugins` and choose "Uninstall plugin". Codex's docs give no typed command; if host-facts.md doesn't list one, walk them through it instead of guessing one.
+   - Codex plugin: `codex plugin remove <plugin>@<marketplace>`
+   - Codex MCP server they added: `codex mcp remove <name>`
+   - A plugin that came from their claude.ai or ChatGPT account ("synced", or a marketplace name ending in `-remote`) has no command here: tell them to remove it in that account's settings (Codex: `/plugins`).
    - A leftover folder with no app command: on a Mac or Linux, `python3 KIT trash <folder>` moves it to the Trash. It refuses anything outside the apps' own plugin and skills folders. On Windows it can't: give them the folder's path to delete themselves. Never delete for good.
 3. **Verify.** `python3 KIT shelf --host <same> --compare <the earlier shelf.json>`. Show the item under `removed`. Say what stays by design: Claude Code keeps cached files for 14 days, and open sessions keep the plugin until restarted.
 4. If it's still there, say so plainly. Don't call it done.
