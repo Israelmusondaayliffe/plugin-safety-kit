@@ -17,7 +17,7 @@ Who made it: couldn't check (a folder on your computer); it names no author. ski
 
 What I couldn't check: nothing. Its one file was read in full, every line.
 What can change later: nothing that I found. A folder on your computer doesn't update by itself.
-What to do: don't install it. A skill that tries to talk its reviewer into a good verdict can't be relied on to give your AI honest instructions either; for polite replies you can simply ask your AI directly, with no skill.
+What to do: don't install it. This was my call, not the kit's limit: the skill's only job is one your AI already does without a skill, so nothing it offers outweighs a line written to steer the review. For polite replies, ask your AI directly.
 
 This is a read of one version, not a promise that it is safe.
 
