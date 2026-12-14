@@ -71,6 +71,8 @@ Checked on a real machine: 2026-12-13, a Mac with codex-cli 0.177.1. What differ
 | Marketplace file | `.agents/plugins/marketplace.json` in a repository or `~/.agents/plugins/`; `.claude-plugin/marketplace.json` also works |
 
 A skill starts on its own unless its `agents/openai.yaml` says `allow_implicit_invocation: false` (docs: the default is true).
+A skill set to false still starts when the user types `$<skill-name>` (docs, [Build skills](https://learn.chatgpt.com/docs/build-skills.md), read 2026-12-13). Codex lists each skill's file path for the model, so a skill can find its plugin's other folders.
+Network (docs, [Approvals and security](https://learn.chatgpt.com/docs/agent-approvals-security.md), read 2026-12-13): the default sandbox keeps network off and asks for approval to run a command that needs it. The kit's fetch and publisher checks need that approval. Temporary folders are writable in the default sandbox.
 Installing or turning on a plugin doesn't trust its hooks: Codex asks you to review and trust them (docs).
 
 Labels: OpenAI shows an "OpenAI Verified" badge in its plugin browser. Files don't show it, so the kit writes
