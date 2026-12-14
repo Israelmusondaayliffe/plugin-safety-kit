@@ -16,5 +16,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python scripts/safety_kit.py check
+      - run: python plugins/plugin-safety-kit/scripts/safety_kit.py check
       - run: python tests/run_checks.py

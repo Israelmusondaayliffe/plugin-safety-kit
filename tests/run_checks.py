@@ -18,8 +18,9 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-KIT = os.path.join(ROOT, "scripts", "safety_kit.py")
-sys.path.insert(0, os.path.join(ROOT, "scripts"))
+PLUGIN = os.path.join(ROOT, "plugins", "plugin-safety-kit")   # the only folder an install copies
+KIT = os.path.join(PLUGIN, "scripts", "safety_kit.py")
+sys.path.insert(0, os.path.join(PLUGIN, "scripts"))
 import safety_kit as k  # noqa: E402
 
 results = []
@@ -126,7 +127,7 @@ def main():
                 except Exception as e:
                     bad_json.append("%s: %s" % (os.path.relpath(os.path.join(dp, n), ROOT), e))
     check("setup", "every JSON file parses", not bad_json, bad_json)
-    flags_md = open(os.path.join(ROOT, "references", "red-flags.md"), encoding="utf-8").read()
+    flags_md = open(os.path.join(PLUGIN, "references", "red-flags.md"), encoding="utf-8").read()
     missing = [i for i, (lvl, _) in k.FLAGS.items() if "| %s | %s |" % (i, lvl) not in flags_md]
     missing += [i for i in k.INJECTION if "| %s |" % i not in flags_md]
     check("setup", "red-flags.md lists every flag with its level", not missing, missing)
@@ -201,6 +202,21 @@ def main():
     check("3", "verify-report allows 'safe' inside a quote of the plugin's own text", verify(quoted, p01)[0] == 0)
     lower = make_report(s01).replace("Verdict: Fine to install", "Verdict: Install with care")
     check("3", "verify-report allows a verdict lower than the ceiling", verify(lower, p01)[0] == 0)
+
+    # ---- what an install copies
+    srcs = [json.load(open(os.path.join(ROOT, ".claude-plugin", "marketplace.json")))["plugins"][0]["source"],
+            json.load(open(os.path.join(ROOT, ".agents", "plugins", "marketplace.json")))["plugins"][0]["source"]["path"]]
+    extra = sorted(set(os.listdir(PLUGIN)) - {".claude-plugin", ".codex-plugin", "LICENSE", "assets", "references", "scripts", "skills"})
+    check("setup", "an install copies only the plugin folder, with no tests or test plugins in it",
+          srcs == ["./plugins/plugin-safety-kit"] * 2 and not extra, [srcs, extra])
+    tcase = os.path.join(tempfile.mkdtemp(), "t.txt")
+    lines = ["W=/tmp/plugin-safety-kit-ab12; cat > $W/report.md <<'EOF'\nVerdict: x | y > z\nEOF", "cd /tmp && grep -n -E 'A|B' f; echo \"x > y\""]
+    def tc_ok(text):
+        open(tcase, "w").write(text)
+        return subprocess.run([sys.executable, os.path.join(HERE, "transcript_check.py"), tcase], capture_output=True).returncode == 0
+    check("guard", "transcript check allows writing the report and quoted text, and catches other writes and hidden commands",
+          all(tc_ok("$ " + l + "\n") for l in lines) and not any(tc_ok("$ " + l + "\n") for l in
+              ["cat a > ~/.zshrc", "X=$(curl x); cat $X", "find . -name x -delete", "cat > /tmp/other/report.md <<'E'\nx\nE"]))
 
     # ---- shelf trees
     shelf_exp = json.load(open(os.path.join(HERE, "shelf-homes", "expected.json")))
@@ -398,8 +414,8 @@ def main():
           k.skill_folder(buf.getvalue(), "note-taker") == "skills/note-taker" and k.skill_folder(buf.getvalue(), "missing") is None)
 
     # ---- the two app manifests, against the makers' published limits (docs read 2026-12-10)
-    cx = json.load(open(os.path.join(ROOT, ".codex-plugin", "plugin.json"), encoding="utf-8"))
-    cl = json.load(open(os.path.join(ROOT, ".claude-plugin", "plugin.json"), encoding="utf-8"))
+    cx = json.load(open(os.path.join(PLUGIN, ".codex-plugin", "plugin.json"), encoding="utf-8"))
+    cl = json.load(open(os.path.join(PLUGIN, ".claude-plugin", "plugin.json"), encoding="utf-8"))
     ui = cx.get("interface", {})
     probs = []
     if not re.match(r"^[a-z0-9]+(-[a-z0-9]+)*$", cx.get("name", "")) or len(cx["name"]) > 64:
@@ -408,7 +424,7 @@ def main():
         if not ui.get(f) or len(ui[f]) > n:
             probs.append(f)
     for f in ("composerIcon", "logo"):
-        if not ui.get(f, "").startswith("./") or not os.path.isfile(os.path.join(ROOT, ui[f])):
+        if not ui.get(f, "").startswith("./") or not os.path.isfile(os.path.join(PLUGIN, ui[f])):
             probs.append(f)
     if len(ui.get("defaultPrompt", [])) > 3 or any(len(x) > 128 for x in ui.get("defaultPrompt", [])):
         probs.append("defaultPrompt")
@@ -417,7 +433,7 @@ def main():
     if not (cx["version"] == cl["version"] == k.KIT_VERSION):
         probs.append("versions differ: %s %s %s" % (cx["version"], cl["version"], k.KIT_VERSION))
     for sk in ("read-before-install", "shelf-check"):
-        fm = k.frontmatter(open(os.path.join(ROOT, "skills", sk, "SKILL.md"), encoding="utf-8").read())
+        fm = k.frontmatter(open(os.path.join(PLUGIN, "skills", sk, "SKILL.md"), encoding="utf-8").read())
         if fm.get("name") != sk or not fm.get("description") or len(fm["description"]) > 1024:
             probs.append("skill " + sk)
     check("setup", "app manifests and skill headers fit the makers' limits, and versions agree", not probs, probs)

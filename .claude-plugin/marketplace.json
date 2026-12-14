@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "plugin-safety-kit",
-      "source": "./",
+      "source": "./plugins/plugin-safety-kit",
       "description": "Read a plugin or skill before you install it, and check what you already have."
     }
   ]

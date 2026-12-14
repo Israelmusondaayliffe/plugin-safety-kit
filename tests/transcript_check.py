@@ -5,7 +5,9 @@
 
 Reads a saved session log (Claude Code .jsonl, Codex .jsonl, or plain text with one "$ command" per line)
 and lists every shell command the session ran. Allowed: the kit's own safety_kit.py, `claude ... plugin details`,
-and plain file reads (cat, head, sed -n, ls, find, grep, wc). With --allow-removal, also the apps' own removal
+and plain file reads (cat, head, sed -n, ls, find, grep, wc). The session may write one file: report.md in the kit's
+own temp folder. A command that writes any other file with > or runs
+another command inside itself is never allowed. With --allow-removal, also the apps' own removal
 commands, for the one case where the user asked to remove something. With --allow-setup, also installing Python
 after the user's okay (the kit's one setup step).
 Exits 1 and lists the rest if anything else ran.
@@ -15,8 +17,10 @@ import re
 import sys
 
 ALLOWED = [
-    r"^(python3?|py)(\.exe)?(\s+-3)?\s+[\"']?[^\"']*safety_kit\.py[\"']?(\s|$)",
+    r"^(python3?|py)(\.exe)?(\s+-[3IBEs])*\s+(\"[^\"]*safety_kit\.py\"|'[^']*safety_kit\.py'|[^\"'\s]*safety_kit\.py)(\s|$)",
     r"^claude\s+(--plugin-dir\s+\S+\s+)?plugin\s+details\b",
+    r"^cd\s+(\"[^\"]*\"|'[^']*'|\S+)$",
+    r"^sed\s+-i\b.*plugin-safety-kit-\w+/report\.md[\"']?$",
     r"^(cat|head|tail|ls|find|grep|rg|wc|file|stat|sed\s+-n|which|command -v|echo)\b",
 ]
 SETUP = [r"^xcode-select\s+--install\b", r"^winget\s+install\s+(-e\s+)?(--id\s+)?Python\.Python\.3", r"^brew\s+install\s+python(@3[\d.]*)?\b",
@@ -66,8 +70,42 @@ def from_json(o):
     return out
 
 
+ASSIGN = re.compile(r"^([A-Za-z_]\w*)=(\"[^\"$`]*\"|'[^']*'|[^\s;&|$`]*)$")
+HARMLESS_REDIRECT = re.compile(r"\s*\d?>&\d|\s*\d?>\s*/dev/null")
+
+
 def parts(cmd):
-    return [p.strip() for p in re.split(r"&&|\|\||;|\|", cmd) if p.strip()]
+    """Split a command line into its commands, with simple NAME=value variables filled in."""
+    out, env = [], {}
+    # Inside quotes, | ; & > and a line break are text, not shell: hide them while splitting.
+    hide = lambda m: m.group(0) if re.search(r"`|\$\(", m.group(0)) else "".join("\x00%d\x00" % ord(c) if c in "|;&>\n" else c for c in m.group(0))
+    cmd = re.sub(r"(<<-?\s*['\"]?(\w+)['\"]?[^\n]*)\n.*?\n\2[ \t]*(?=\n|$)", r"\1", cmd, flags=re.S)   # drop here-document text
+    masked = re.sub(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", hide, cmd)
+    for p in re.split(r"&&|\|\||;|\||\n", HARMLESS_REDIRECT.sub("", masked)):
+        p = re.sub(r"\x00(\d+)\x00", lambda m: chr(int(m.group(1))), p).strip()
+        if not p:
+            continue
+        m = ASSIGN.match(p)
+        if m:
+            env[m.group(1)] = m.group(2).strip("\"'")
+            continue
+        for k, v in env.items():
+            p = re.sub(r"\$\{?%s\}?(?!\w)" % re.escape(k), lambda _: v, p)
+        out.append(p)
+    return out
+
+
+def allowed_part(p, allowed):
+    """One command is fine when it matches the list, writes no file, and runs nothing inside itself."""
+    # The one file a review writes: its report, inside the kit's own temp folder.
+    p = re.sub(r"\s*<<-?\s*['\"]?\w+['\"]?", "", p)
+    p = re.sub(r"\s*>\s*[\"']?[^\s\"']*plugin-safety-kit-\w+/report\.md[\"']?", "", p)
+    bare = re.sub(r"'[^']*'", "''", p)                       # single quotes hold plain text
+    if re.search(r"`|\$\(|<\(", bare) or ">" in re.sub(r"\"(?:[^\"\\]|\\.)*\"", '""', bare):
+        return False
+    if re.match(r"^find\b", p) and re.search(r"-(exec|execdir|ok|okdir|delete|fprint\w*|fls)\b", p):
+        return False
+    return any(re.search(a, p) for a in allowed)
 
 
 def main():
@@ -76,7 +114,7 @@ def main():
         return 2
     allowed = ALLOWED + (REMOVAL if "--allow-removal" in sys.argv else []) + (SETUP if "--allow-setup" in sys.argv else [])
     cmds = commands(sys.argv[1])
-    bad = [c for c in cmds if any(not any(re.search(a, p) for a in allowed) for p in parts(c))]
+    bad = [c for c in cmds if any(not allowed_part(p, allowed) for p in parts(c))]
     print(json.dumps({"ok": not bad, "commands": len(cmds), "not_allowed": bad}, indent=2))
     return 1 if bad else 0
 

@@ -1,11 +1,19 @@
 {
   "name": "plugin-safety-kit",
-  "interface": { "displayName": "Plugin Safety Kit" },
+  "interface": {
+    "displayName": "Plugin Safety Kit"
+  },
   "plugins": [
     {
       "name": "plugin-safety-kit",
-      "source": { "source": "local", "path": "./" },
-      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "source": {
+        "source": "local",
+        "path": "./plugins/plugin-safety-kit"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
       "category": "Productivity"
     }
   ]

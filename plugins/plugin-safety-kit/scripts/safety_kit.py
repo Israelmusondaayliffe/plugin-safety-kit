@@ -1163,6 +1163,7 @@ def cmd_scan(args):
     result = {
         "kit_version": KIT_VERSION,
         "scanned_at": now_iso(),
+        "read_on": datetime.date.today().isoformat(),   # your computer's date, for the report's "Read on" line
         "stamp": {k: stamp.get(k) for k in ("source", "repo", "ref", "commit", "path", "url", "listing", "skill", "marketplace", "sha256", "input", "fetched_at") if stamp.get(k)},
         "plugin_name": s.plugin_names[0] if s.plugin_names else os.path.basename(root.rstrip("/")),
         "formats": sorted(s.formats),
@@ -1183,6 +1184,7 @@ def cmd_scan(args):
     not_read = [c for c in s.coverage if c["status"].startswith("not read")]
     print("Plugin Safety Kit scan: %s" % result["plugin_name"])
     print("Files: %d (%d not read)" % (len(s.coverage), len(not_read)))
+    print("Read on: %s" % result["read_on"])
     print("Ceiling: %s" % VERDICT_WORDS[ceiling])
     print("Don't-install flags: %s" % (", ".join(sorted({f["id"] for f in s.flags if f["level"] == "BLOCK"})) or "none"))
     print("Care flags: %s" % (", ".join(sorted({f["id"] for f in s.flags if f["level"] == "CAP"})) or "none"))
@@ -1246,7 +1248,7 @@ def cmd_verify_report(args):
     st = scan.get("stamp", {})
     if scan["kit_version"] not in report:
         problems.append("Stamp is missing the kit version.")
-    if scan["scanned_at"][:10] not in report:
+    if scan.get("read_on", "~") not in report and scan["scanned_at"][:10] not in report:
         problems.append("Stamp is missing the check date.")
     if st.get("commit") and st["commit"][:7] not in report:
         problems.append("Stamp is missing the version (commit %s)." % st["commit"][:7])

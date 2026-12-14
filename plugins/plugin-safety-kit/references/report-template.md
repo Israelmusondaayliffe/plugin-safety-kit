@@ -6,7 +6,7 @@ report until it passes. Never show a report that has not passed.
 
 ```
 Plugin Safety Kit read of <plugin name>
-Read on <YYYY-MM-DD> · version <first 7 of commit (a code for the exact copy I read), or "local folder", or "zip sha256 <first 12>"> from <the link, or the folder's path> · kit <kit version>
+Read on <scan.json read_on> · version <first 7 of commit (a code for the exact copy I read), or "local folder", or "zip sha256 <first 12>"> from <the link, or the folder's path> · kit <kit version>
 
 Verdict: <Fine to install | Install with care | Don't install>
 Because: <the one fact the verdict rests on> (<grade>: <its plain meaning, from the list at the end>)

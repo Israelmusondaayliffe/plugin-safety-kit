@@ -70,7 +70,7 @@ codex plugin add plugin-safety-kit@plugin-safety-kit
 
 ### From a copy you downloaded
 
-Use the folder's path in the first line only, for example `claude plugin marketplace add ~/Downloads/plugin-safety-kit`. Use the top folder, the one with README.md and the `skills` folder in it. (It also holds a hidden `.claude-plugin` folder, which Finder doesn't show.) The second line stays the same. The app copies the plugin into its own folder, so changes to your download don't count until you install again.
+Use the folder's path in the first line only, for example `claude plugin marketplace add ~/Downloads/plugin-safety-kit`. Use the top folder, the one with README.md and the `plugins` folder in it. (It also holds a hidden `.claude-plugin` folder, which Finder doesn't show.) The second line stays the same. The app copies the plugin into its own folder, so changes to your download don't count until you install again.
 
 ### Check it installed
 
@@ -102,17 +102,22 @@ The kit only reads. The one exception: if you ask Shelf Check to remove somethin
 
 ## Running the kit on itself
 
-If you review this kit with itself, it flags its own test plugins and its own lists of risky patterns, because they contain exactly the text it looks for. So it will give itself a low verdict. That result is about its own test files (`tests/fixtures/`, harmless imitations made to trip each flag). For any other plugin, take Don't install at its word.
+An install copies only the `plugins/plugin-safety-kit` folder: the two skills, the script and its reference pages. The test plugins in `tests/fixtures/` (harmless imitations made to trip each flag) stay in this repository and are never installed.
+
+If you review this whole repository with the kit, it flags those test plugins and its own lists of risky patterns, because they contain exactly the text it looks for. So it will give the repository a low verdict. That result is about the test files. For any other plugin, take Don't install at its word.
 
 ## For builders
 
+- Everything an install copies is in `plugins/plugin-safety-kit/`. The paths in the next three lines start there.
 - `scripts/safety_kit.py`: the script (`check`, `fetch`, `scan`, `verify-report`, `shelf`, `trash`, `clean`). Exit codes: 0 done, 1 check failed, 2 bad input or fetch failed, 3 needs a choice.
 - `references/red-flags.md`: every flag, its level and its plain-English line.
 - `references/report-template.md`: the report, the verdict rules and the five evidence grades.
 - `references/host-facts.md`: where each app keeps things, with the date each fact was read and whether it was checked on a real machine.
+- `tests/` and `examples/` are in the repository only, never in an install.
 - `tests/run_checks.py`: runs every check that doesn't need a signed-in app (`--live` adds one real download). CI runs it on Python 3.9 and 3.12.
 - `examples/`: three real reports the skill wrote for test plugins, one per verdict, each checked against its scan in CI.
 - `tests/transcript_check.py`: reads a saved session log and lists any command the session ran besides the kit's own.
+- `tests/mac-results.md`: what was tested on a real Mac, and what is still waiting.
 
 ## Credits
 
