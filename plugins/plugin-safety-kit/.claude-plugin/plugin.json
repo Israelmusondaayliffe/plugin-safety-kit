@@ -1,6 +1,6 @@
 {
   "name": "plugin-safety-kit",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Read a plugin or skill before you install it and check what you already have. Plain-English report with one of three verdicts: Fine to install, Install with care or Don't install. Never says safe, never installs, never runs the code it reviews.",
   "author": { "name": "Israel Ayliffe" },
   "homepage": "https://github.com/Israelmusondaayliffe/plugin-safety-kit",

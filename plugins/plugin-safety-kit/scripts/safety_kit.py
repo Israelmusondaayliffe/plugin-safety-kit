@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-KIT_VERSION = "1.0.1"
+KIT_VERSION = "1.0.2"
 MIN_PY = (3, 9)
 UA = "plugin-safety-kit/" + KIT_VERSION
 MAX_TOTAL_BYTES = 50 * 1024 * 1024
