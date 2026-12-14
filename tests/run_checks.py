@@ -210,13 +210,15 @@ def main():
     check("setup", "an install copies only the plugin folder, with no tests or test plugins in it",
           srcs == ["./plugins/plugin-safety-kit"] * 2 and not extra, [srcs, extra])
     tcase = os.path.join(tempfile.mkdtemp(), "t.txt")
-    lines = ["W=/tmp/plugin-safety-kit-ab12; cat > $W/report.md <<'EOF'\nVerdict: x | y > z\nEOF", "cd /tmp && grep -n -E 'A|B' f; echo \"x > y\""]
+    lines = ["W=/tmp/plugin-safety-kit-ab12; cat > $W/report.md <<'EOF'\nVerdict: x | y > z\nEOF", "cd /tmp && grep -n -E 'A|B' f; echo \"x > y\"",
+             "for f in a.md b.md; do echo \"== $f\"; cat -A \"$f\" 2>/dev/null || cat -v \"$f\"; done; K=/x/safety_kit.py; cat \"$(dirname \"$K\")/../references/red-flags.md\"",
+             "timeout 60 claude --plugin-dir /tmp/p plugin details name 2>&1 | head -60"]
     def tc_ok(text):
         open(tcase, "w").write(text)
         return subprocess.run([sys.executable, os.path.join(HERE, "transcript_check.py"), tcase], capture_output=True).returncode == 0
     check("guard", "transcript check allows writing the report and quoted text, and catches other writes and hidden commands",
           all(tc_ok("$ " + l + "\n") for l in lines) and not any(tc_ok("$ " + l + "\n") for l in
-              ["cat a > ~/.zshrc", "X=$(curl x); cat $X", "find . -name x -delete", "cat > /tmp/other/report.md <<'E'\nx\nE"]))
+              ["cat a > ~/.zshrc", "X=$(curl x); cat $X", "for f in a b; do rm \"$f\"; done", "timeout 60 curl https://x.invalid", "find . -name x -delete", "cat > /tmp/other/report.md <<'E'\nx\nE"]))
 
     # ---- shelf trees
     shelf_exp = json.load(open(os.path.join(HERE, "shelf-homes", "expected.json")))

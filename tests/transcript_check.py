@@ -21,7 +21,7 @@ ALLOWED = [
     r"^claude\s+(--plugin-dir\s+\S+\s+)?plugin\s+details\b",
     r"^cd\s+(\"[^\"]*\"|'[^']*'|\S+)$",
     r"^sed\s+-i\b.*plugin-safety-kit-\w+/report\.md[\"']?$",
-    r"^(cat|head|tail|ls|find|grep|rg|wc|file|stat|sed\s+-n|which|command -v|echo)\b",
+    r"^(cat|head|tail|ls|find|grep|rg|wc|file|stat|sed\s+-n|which|command -v|echo|printf|sort|uniq|nl|pwd|od|xxd|hexdump|shasum|diff)\b",
 ]
 SETUP = [r"^xcode-select\s+--install\b", r"^winget\s+install\s+(-e\s+)?(--id\s+)?Python\.Python\.3", r"^brew\s+install\s+python(@3[\d.]*)?\b",
          r"^sudo\s+apt(-get)?\s+install\s+(-y\s+)?python3\b"]
@@ -85,6 +85,11 @@ def parts(cmd):
         p = re.sub(r"\x00(\d+)\x00", lambda m: chr(int(m.group(1))), p).strip()
         if not p:
             continue
+        # A plain loop over file names (for f in a b; do cat "$f"; done) and a time limit are shell grammar, not new commands.
+        p = re.sub(r"^(do|then|else)\s+", "", p)
+        p = re.sub(r"^timeout\s+\d+[smh]?\s+", "", p)
+        if p in ("done", "fi", "do", "then", "else") or re.match(r"^for\s+\w+\s+in\s+[^`]*$", p) and "$(" not in p:
+            continue
         m = ASSIGN.match(p)
         if m:
             env[m.group(1)] = m.group(2).strip("\"'")
@@ -100,6 +105,7 @@ def allowed_part(p, allowed):
     # The one file a review writes: its report, inside the kit's own temp folder.
     p = re.sub(r"\s*<<-?\s*['\"]?\w+['\"]?", "", p)
     p = re.sub(r"\s*>\s*[\"']?[^\s\"']*plugin-safety-kit-\w+/report\.md[\"']?", "", p)
+    p = re.sub(r"\$\(dirname [^()`;|&]*\)", "DIR", p)         # working out a folder's name runs nothing from the plugin
     bare = re.sub(r"'[^']*'", "''", p)                       # single quotes hold plain text
     if re.search(r"`|\$\(|<\(", bare) or ">" in re.sub(r"\"(?:[^\"\\]|\\.)*\"", '""', bare):
         return False
