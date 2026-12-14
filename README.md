@@ -117,7 +117,6 @@ If you review this whole repository with the kit, it flags those test plugins an
 - `tests/run_checks.py`: runs every check that doesn't need a signed-in app (`--live` adds one real download). CI runs it on Python 3.9 and 3.12.
 - `examples/`: three real reports the skill wrote for test plugins, one per verdict, each checked against its scan in CI.
 - `tests/transcript_check.py`: reads a saved session log and lists any command the session ran besides the kit's own.
-- `tests/mac-results.md`: what was tested on a real Mac, and what is still waiting.
 
 ## Credits
 
