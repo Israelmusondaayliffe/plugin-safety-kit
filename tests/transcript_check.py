@@ -21,6 +21,8 @@ ALLOWED = [
     r"^claude\s+(--plugin-dir\s+\S+\s+)?plugin\s+details\b",
     r"^cd\s+(\"[^\"]*\"|'[^']*'|\S+)$",
     r"^sed\s+-i\b.*plugin-safety-kit-\w+/report\.md[\"']?$",
+    r"^xargs\s+(-\S+\s+)*(wc|cat|head|grep|ls|file|stat)\b",
+    r"^cmp\b",
     r"^(cat|head|tail|ls|find|grep|rg|wc|file|stat|sed\s+-n|which|command -v|echo|printf|sort|uniq|nl|pwd|od|xxd|hexdump|shasum|diff)\b",
 ]
 SETUP = [r"^xcode-select\s+--install\b", r"^winget\s+install\s+(-e\s+)?(--id\s+)?Python\.Python\.3", r"^brew\s+install\s+python(@3[\d.]*)?\b",
@@ -114,13 +116,23 @@ def allowed_part(p, allowed):
     return any(re.search(a, p) for a in allowed)
 
 
+def subst_safe(cmd, allowed):
+    """Replace $( ... ) with a plain word when everything inside it is itself allowed, like $(find . -type f)."""
+    prev = None
+    while prev != cmd:
+        prev = cmd
+        cmd = re.sub(r"\$\(([^()`]*)\)", lambda m: "SUBST" if parts(m.group(1)) and
+                     all(allowed_part(x, allowed) for x in parts(m.group(1))) else m.group(0), cmd)
+    return cmd
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
         return 2
     allowed = ALLOWED + (REMOVAL if "--allow-removal" in sys.argv else []) + (SETUP if "--allow-setup" in sys.argv else [])
     cmds = commands(sys.argv[1])
-    bad = [c for c in cmds if any(not allowed_part(p, allowed) for p in parts(c))]
+    bad = [c for c in cmds if any(not allowed_part(p, allowed) for p in parts(subst_safe(c, allowed)))]
     print(json.dumps({"ok": not bad, "commands": len(cmds), "not_allowed": bad}, indent=2))
     return 1 if bad else 0
 

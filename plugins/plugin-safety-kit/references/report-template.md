@@ -21,7 +21,7 @@ What it does
 - Sends: <addresses it sends data to; "nothing found" when that is so, but "unknown" when it starts a package or server whose code wasn't read>
 - Might cost you money: <keys for paid services, paid APIs, long loops; "nothing found" when that is so>
 
-Who made it: <owner>, account since <date>; this repository since <date>; <lookalikes or "no same-name repositories found">; skills.sh: <listed, not listed or couldn't check> (being listed isn't a review). Say "couldn't check" for anything the script couldn't check. For a local folder with no publisher facts in scan.json: "couldn't check (a folder on your computer)", plus the author the plugin's own files name, as their claim, or "it names no author"; leave out the skills.sh part.
+Who made it: <owner>, account since <date>; this repository since <date>; <lookalikes or "no same-name repositories found">; skills.sh: <listed, not listed or couldn't check> (being listed isn't a review). Say "couldn't check" for anything the script couldn't check, with the reason from scan.json `publisher.notes` (for example GitHub's hourly limit). For a local folder with no publisher facts in scan.json: "couldn't check (a folder on your computer)", plus the author the plugin's own files name, as their claim, or "it names no author"; leave out the skills.sh part.
 
 What I couldn't check: <every file marked "not read" and why; remote servers; package code; anything the check skipped>
 What can change later: <auto-update, remote servers, packages without a fixed version, skills delivered by a server; "nothing that I found" when that is so>

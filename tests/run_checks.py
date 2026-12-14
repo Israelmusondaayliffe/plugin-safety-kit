@@ -212,13 +212,27 @@ def main():
     tcase = os.path.join(tempfile.mkdtemp(), "t.txt")
     lines = ["W=/tmp/plugin-safety-kit-ab12; cat > $W/report.md <<'EOF'\nVerdict: x | y > z\nEOF", "cd /tmp && grep -n -E 'A|B' f; echo \"x > y\"",
              "for f in a.md b.md; do echo \"== $f\"; cat -A \"$f\" 2>/dev/null || cat -v \"$f\"; done; K=/x/safety_kit.py; cat \"$(dirname \"$K\")/../references/red-flags.md\"",
-             "timeout 60 claude --plugin-dir /tmp/p plugin details name 2>&1 | head -60"]
+             "timeout 60 claude --plugin-dir /tmp/p plugin details name 2>&1 | head -60",
+             "cd /tmp/w && for f in a.json $(find fixtures -type f ! -name '*.pyc' | sort); do cat -- \"$f\"; done; find src -type f | xargs wc -l; cmp a b"]
     def tc_ok(text):
         open(tcase, "w").write(text)
         return subprocess.run([sys.executable, os.path.join(HERE, "transcript_check.py"), tcase], capture_output=True).returncode == 0
     check("guard", "transcript check allows writing the report and quoted text, and catches other writes and hidden commands",
           all(tc_ok("$ " + l + "\n") for l in lines) and not any(tc_ok("$ " + l + "\n") for l in
-              ["cat a > ~/.zshrc", "X=$(curl x); cat $X", "for f in a b; do rm \"$f\"; done", "timeout 60 curl https://x.invalid", "find . -name x -delete", "cat > /tmp/other/report.md <<'E'\nx\nE"]))
+              ["cat a > ~/.zshrc", "X=$(curl x); cat $X", "for f in a b; do rm \"$f\"; done", "timeout 60 curl https://x.invalid", "for f in $(curl x); do cat $f; done", "python3 -c 'print(1)'", "find . -name x -delete", "cat > /tmp/other/report.md <<'E'\nx\nE"]))
+
+    # ---- network helpers (no network used here)
+    check("fetch", "redirects with code 308 are followed (skills.sh uses them; Python before 3.11 doesn't)",
+          hasattr(k._Redirects, "http_error_308"))
+    real_get = k.http_get
+    k.http_get = lambda url, **kw: (b"001e# service=git-upload-pack\n0000015b" + b"a" * 40 + b" HEAD\x00multi_ack symref=HEAD:refs/heads/trunk agent=git\n"
+                                    b"003f" + b"b" * 40 + b" refs/heads/dev\n0040" + b"c" * 40 + b" refs/tags/v1.0\n0043" + b"d" * 40 + b" refs/tags/v1.0^{}\n0000", url)
+    try:
+        got = [k.github_commit("o", "r", None), k.github_commit("o", "r", "dev"), k.github_commit("o", "r", "v1.0"), k.github_commit("o", "r", "nope")]
+    finally:
+        k.http_get = real_get
+    check("fetch", "the exact commit comes from GitHub's plain git address: default branch, branch, tag, and unknown",
+          got == [("a" * 40, "trunk"), ("b" * 40, "dev"), ("d" * 40, "v1.0"), (None, None)], got)
 
     # ---- shelf trees
     shelf_exp = json.load(open(os.path.join(HERE, "shelf-homes", "expected.json")))

@@ -263,12 +263,22 @@ def cmd_check(args):
 
 
 # ---------------------------------------------------------------- network
+class _Redirects(urllib.request.HTTPRedirectHandler):
+    """Python before 3.11 doesn't follow 308 redirects (skills.sh uses them). Treat 308 like 307."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return super().redirect_request(req, fp, 307 if code == 308 else code, msg, headers, newurl)
+    http_error_308 = urllib.request.HTTPRedirectHandler.http_error_307
+
+
+OPENER = urllib.request.build_opener(_Redirects())
+
+
 def http_get(url, accept=None, limit=MAX_TOTAL_BYTES + 1):
     headers = {"User-Agent": UA}
     if accept:
         headers["Accept"] = accept
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with OPENER.open(req, timeout=60) as r:
         data = r.read(limit)
         return data, r.geturl()
 
@@ -278,22 +288,34 @@ def gh_api(path):
     return json.loads(data.decode("utf-8"))
 
 
+def why_failed(e):
+    if isinstance(e, urllib.error.HTTPError):
+        if e.code in (403, 429):
+            return "GitHub's limit for look-ups without sign-in (60 an hour) was reached; try again in an hour"
+        return "HTTP %d" % e.code
+    return type(e).__name__
+
+
 def publisher_github(owner, repo):
-    """Three trimmed publisher checks (Q15). Any failure becomes 'could not check', never a guess."""
+    """Three trimmed publisher checks (Q15), each on its own. Any failure becomes 'could not check', never a guess."""
     pub = {"owner": owner, "repo": owner + "/" + repo, "as_of": datetime.date.today().isoformat(), "owner_created": None, "repo_created": None,
-           "lookalikes": [], "skills_sh": "could not check", "checked": False, "notes": []}
+           "lookalikes": [], "lookalikes_checked": False, "skills_sh": "could not check", "checked": False, "notes": []}
+    for key, path in (("owner_created", "users/" + owner), ("repo_created", "repos/%s/%s" % (owner, repo))):
+        try:
+            pub[key] = gh_api(path).get("created_at", "")[:10] or None
+        except Exception as e:  # rate limit, offline, private
+            pub["notes"].append("%s: couldn't check (%s)" % (key.replace("_", " "), why_failed(e)))
     try:
-        pub["owner_created"] = gh_api("users/" + owner).get("created_at", "")[:10] or None
-        pub["repo_created"] = gh_api("repos/%s/%s" % (owner, repo)).get("created_at", "")[:10] or None
         q = urllib.parse.quote("%s in:name" % repo)
         items = gh_api("search/repositories?per_page=10&q=" + q).get("items", [])
         pub["lookalikes"] = sorted({i["full_name"] for i in items
                                     if i.get("name", "").lower() == repo.lower() and i.get("full_name", "").lower() != pub["repo"].lower()})[:5]
-        pub["checked"] = True
-    except Exception as e:  # rate limit, offline, private
-        pub["notes"].append("GitHub publisher check failed: %s" % type(e).__name__)
+        pub["lookalikes_checked"] = True
+    except Exception as e:
+        pub["notes"].append("same-name repositories: couldn't check (%s)" % why_failed(e))
+    pub["checked"] = bool(pub["owner_created"] or pub["repo_created"])
     try:
-        _, final = http_get("https://skills.sh/%s/%s" % (owner, repo), limit=200000)
+        _, final = http_get("https://www.skills.sh/%s/%s" % (owner, repo), limit=200000)
         pub["skills_sh"] = "listed at https://skills.sh/%s/%s (read their audit there; it is their opinion)" % (owner, repo)
     except urllib.error.HTTPError as e:
         pub["skills_sh"] = "not listed" if e.code == 404 else "could not check"
@@ -303,6 +325,23 @@ def publisher_github(owner, repo):
 
 
 # ---------------------------------------------------------------- fetch
+def github_commit(owner, repo, ref):
+    """The exact commit for a ref, from GitHub's plain git address (no API look-up, so no hourly limit).
+    Returns (sha, branch name) or (None, None) when the ref isn't a branch or tag name."""
+    data, _ = http_get("https://github.com/%s/%s.git/info/refs?service=git-upload-pack" % (owner, repo), limit=20 * 1024 * 1024)
+    text = data.decode("latin-1")
+    refs = dict((name, sha) for sha, name in re.findall(r"([0-9a-f]{40}) ([^\x00\n]+)", text))
+    if not ref:
+        m = re.search(r"symref=HEAD:refs/heads/([^\s\x00]+)", text)
+        return refs.get("HEAD"), (m.group(1) if m else None)
+    if re.match(r"^[0-9a-f]{40}$", ref):
+        return ref, ref
+    for name in ("refs/heads/" + ref, "refs/tags/%s^{}" % ref, "refs/tags/" + ref):
+        if name in refs:
+            return refs[name], ref
+    return None, None
+
+
 def new_work_folder():
     return tempfile.mkdtemp(prefix="plugin-safety-kit-")
 
@@ -546,12 +585,12 @@ def cmd_fetch(args):
             stamp.update({"source": "local", "path": src["path"]})
         elif src["kind"] == "github":
             o, r = src["owner"], src["repo"]
-            ref = src.get("ref")
-            if not ref:
-                ref = gh_api("repos/%s/%s" % (o, r)).get("default_branch", "main")
-            sha_data, _ = http_get("https://api.github.com/repos/%s/%s/commits/%s" % (o, r, urllib.parse.quote(ref, safe="")),
-                                   accept="application/vnd.github.sha", limit=200)
-            sha = sha_data.decode().strip()
+            sha, ref = github_commit(o, r, src.get("ref"))
+            if not sha:   # a short commit or an unusual ref: ask the API
+                ref = src.get("ref") or gh_api("repos/%s/%s" % (o, r)).get("default_branch", "main")
+                sha_data, _ = http_get("https://api.github.com/repos/%s/%s/commits/%s" % (o, r, urllib.parse.quote(ref, safe="")),
+                                       accept="application/vnd.github.sha", limit=200)
+                sha = sha_data.decode().strip()
             if not re.match(r"^[0-9a-f]{40}$", sha):
                 raise ValueError("no commit")
             data, _ = http_get("https://codeload.github.com/%s/%s/zip/%s" % (o, r, sha))
@@ -595,7 +634,7 @@ def cmd_fetch(args):
         shutil.rmtree(work, ignore_errors=True)
         why = type(e).__name__
         if isinstance(e, urllib.error.HTTPError):
-            why = "HTTP %d%s" % (e.code, ": not found, or the repository is private" if e.code in (403, 404) else "")
+            why = "HTTP %d%s" % (e.code, ": not found, or the repository is private" if e.code in (401, 403, 404) else "")
         fail(2, "The download failed (%s). No verdict. Send me the repository link or folder, or try again later." % why,
              stamp=stamp)
     with open(os.path.join(work, "stamp.json"), "w", encoding="utf-8") as f:
